@@ -50,3 +50,4 @@ Consistent Name, Address, and Phone (NAP) across authoritative beauty directorie
 1. **Instagram (@lilifi777):** Update bio link to the canonical domain: `https://www.lisanicoleny.com`. Add action buttons for "Book" pointing to `https://www.lisanicoleny.com/contact.html`.
 2. **TikTok (@lisaf8829):** Link to the website in profile bio. Cross-promote newly launched journal articles on lash maintenance and skincare tips.
 3. **Pinterest Beauty Boards:** Create pins featuring before-and-after bridal glam and lipstick swatches linking back to `https://www.lisanicoleny.com/shop.html` and `https://www.lisanicoleny.com/portfolio-01.html`.
+

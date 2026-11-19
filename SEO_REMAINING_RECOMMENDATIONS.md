@@ -41,3 +41,4 @@
 ### 2.4 Video SEO & Social Media Integration
 * **Objective:** Expand search visibility in Google's Short Videos carousel and YouTube search.
 * **Recommendation:** Repurpose TikTok (@lisaf8829) and Instagram Reels (@lilifi777) beauty tutorials, embedding them with proper VideoObject schema in future blog journal entries.
+

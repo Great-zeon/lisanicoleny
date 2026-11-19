@@ -95,3 +95,4 @@ Check Google Search Console weekly to track organic search health:
 </script>
 ```
 4. Enable Enhanced Measurement to automatically track scroll depth, external clicks, and form submissions.
+

@@ -54,3 +54,4 @@ Google's Knowledge Graph builds entity understanding through stable identifiers,
   - TikTok: `https://www.tiktok.com/@lisaf8829`
 
 All public pages embed this entity graph in valid JSON-LD, establishing Lisa Nicole as an authoritative New York beauty professional.
+

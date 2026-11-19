@@ -103,3 +103,4 @@ Implemented on all service subpages (`service-*.html`) detailing:
 | **`Service`** | `PASS` | Validated; prices and service titles reflect visible text. |
 | **`BlogPosting`** | `PASS` | Validated; headline, publisher, and author references confirmed. |
 | **Rich Result Eligibility** | `PASS` | Eligible for Google Knowledge Panel, LocalBusiness rich results, and Service snippets. |
+

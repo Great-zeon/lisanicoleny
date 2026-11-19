@@ -36,3 +36,4 @@
 ### Month 5 - 6: E-Commerce & Product Scale
 * Connect Google Merchant Center feed to `shop.html` product inventory.
 * Expand customer email newsletter for seasonal cosmetic shade drops and VIP booking days.
+

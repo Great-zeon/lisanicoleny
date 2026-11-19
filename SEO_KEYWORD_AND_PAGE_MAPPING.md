@@ -55,3 +55,4 @@ To establish clear topical authority without competing against internal pages:
 1. **Core Service Cluster:** All specific treatment pages link back to `service.html` (hub) and cross-link to relevant companion treatments (e.g. `service-soft-glam.html` contextual link to `service-eyelash-extensions.html` and `shop.html`).
 2. **Geographic Cluster:** All four location landing pages link to their counterpart neighboring regions and reference the primary Wantagh Studio hub (`location-wantagh.html`).
 3. **E-Commerce & Service Bridge:** The cosmetic shop (`shop.html`) highlights that products are used during studio services and available for nationwide shipping.
+

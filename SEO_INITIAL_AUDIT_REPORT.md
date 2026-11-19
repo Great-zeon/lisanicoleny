@@ -93,3 +93,4 @@ A rigorous, full-stack initial audit of the repository was conducted before impl
 
 * **Status:** `FAIL` (Baseline)
 * **Finding:** Search engines had no structured JSON-LD entity graph connecting Lisa Nicole, LisaNicoleNY LLC, the Wantagh studio location, opening hours, official social handles, and service catalog.
+
