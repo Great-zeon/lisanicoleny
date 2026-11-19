@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+
+
+<!-- Mirrored from wion-html.netlify.app/single-team by HTTrack Website Copier/3.x [XR&CO'2014], Sun, 28 Jun 2026 16:15:51 GMT -->
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=UTF-8" /><!-- /Added by HTTrack -->
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WION - Creative Agency & Portfolio</title>
+
+  <link rel="shortcut icon" href="assets/images/favicon.ico" type="image/x-icon">
+  <link rel="icon" href="assets/images/favicon.ico" type="image/x-icon">
+  <!--- End favicon-->
+
+  <link href="https://fonts.cdnfonts.com/css/satoshi" rel="stylesheet">
+
+  <!-- End google font  -->
+
+  <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/css/slick.css">
+  <link rel="stylesheet" href="assets/css/aos.css">
+  <!-- <link rel="stylesheet" href="assets/css/foundation.min.css"> -->
+  <link rel="stylesheet" href="assets/css/skn8ash.css">
+  <link rel="stylesheet" href="assets/css/swiper.min.css">
+  <link rel="stylesheet" href="assets/css/jquery.mCustomScrollbar.min.css">
+  <link rel="stylesheet" href="assets/css/remixicon.css">
+  <link rel="stylesheet" href="assets/css/satoshi-font.css">
+  <!-- Code Editor  -->
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/app.min.css">
+
+  <!-- Custom Internal Styles: Wheat Theme & Compact Calendly Chat Icon Beside Scroll Circle -->
+  <style>
+    /* Calendly Compact Circular Chat Icon - Positioned BESIDE Scroll-To-Top Circle */
+    .calendly-badge-widget {
+      position: fixed !important;
+      right: 75px !important;
+      bottom: 25px !important;
+      z-index: 99999 !important;
+      border-radius: 50% !important;
+      overflow: visible !important;
+    }
+    .calendly-badge-widget .calendly-badge-content {
+      width: 48px !important;
+      height: 48px !important;
+      min-width: 48px !important;
+      border-radius: 50% !important;
+      background-color: #1a1615 !important;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      font-size: 0 !important;
+      line-height: 0 !important;
+      color: transparent !important;
+      transition: all 0.3s ease !important;
+      cursor: pointer !important;
+    }
+
+    /* Hide any text spans inserted by Calendly badge script */
+    .calendly-badge-widget .calendly-badge-content * {
+      display: none !important;
+    }
+
+    /* Custom Chat Icon inside Calendly Badge */
+    .calendly-badge-widget .calendly-badge-content::before {
+      content: '' !important;
+      width: 22px !important;
+      height: 22px !important;
+      display: block !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f5deb3'%3E%3Cpath d='M10 3H14C18.4183 3 22 6.58172 22 11C22 15.4183 18.4183 19 14 19V22.5C14 22.7761 13.7761 23 13.5 23C13.3804 23 13.2649 22.9572 13.1743 22.879L8.72491 19H4C1.79086 19 0 17.2091 0 15V7C0 4.79086 1.79086 3 4 3H10Z'/%3E%3C/svg%3E") !important;
+      background-size: contain !important;
+      background-repeat: no-repeat !important;
+      background-position: center !important;
+    }
+
+    /* Wheat Hover State for Calendly Chat Icon */
+    .calendly-badge-widget .calendly-badge-content:hover {
+      background-color: #f5deb3 !important;
+      transform: scale(1.08) !important;
+      box-shadow: 0 6px 20px rgba(245, 222, 179, 0.4) !important;
+    }
+    .calendly-badge-widget .calendly-badge-content:hover::before {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23111111'%3E%3Cpath d='M10 3H14C18.4183 3 22 6.58172 22 11C22 15.4183 18.4183 19 14 19V22.5C14 22.7761 13.7761 23 13.5 23C13.3804 23 13.2649 22.9572 13.1743 22.879L8.72491 19H4C1.79086 19 0 17.2091 0 15V7C0 4.79086 1.79086 3 4 3H10Z'/%3E%3C/svg%3E") !important;
+    }
+  </style>
+
+
+<style>
+  @media (max-width: 767px) {
+    
+
+    .wionportfolio-slider-js-init .slick-slide {
+      padding: 0 10px !important;
+    }
+
+    .wionp-wrap {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin-bottom: 25px !important;
+    }
+
+    .wionp-thumb,
+    .wionp-thumb a {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 260px !important;
+      display: block !important;
+      overflow: hidden !important;
+      border-radius: 16px !important;
+    }
+
+    .wionp-thumb img {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 260px !important;
+      object-fit: cover !important;
+      border-radius: 16px !important;
+    }
+
+    .wionp-content-wrap {
+      display: block !important;
+      position: relative !important;
+      padding-top: 14px !important;
+      padding-right: 55px !important; /* Reserve top-right space for circular arrow icon */
+      margin-top: 0 !important;
+    }
+
+    .wionp-title {
+      width: 100% !important;
+      padding-right: 0 !important;
+    }
+
+    .wionp-title h3 {
+      font-size: 21px !important;
+      line-height: 1.35 !important;
+      margin-bottom: 6px !important;
+      font-weight: 700 !important;
+    }
+
+    .wionp-title p {
+      font-size: 14px !important;
+      line-height: 1.5 !important;
+      color: #555555 !important;
+      margin-bottom: 0 !important;
+    }
+
+    .wionp-btn-icon {
+      position: absolute !important;
+      right: 5px !important;
+      top: 14px !important;
+      margin: 0 !important;
+    }
+
+    .wionp-btn-icon a.wionportfolio-btn {
+      width: 44px !important;
+      height: 44px !important;
+      line-height: 44px !important;
+      font-size: 18px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+  <!-- Glam Eye Makeup Preloader (Beige Palette) -->
+  <div class="preloader">
+    <div class="preloader-content">
+      <div class="eye-makeup-container">
+        <svg viewBox="0 0 200 120" class="eye-svg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="goldGlam" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#d4af37"/>
+              <stop offset="50%" stop-color="#f5deb3"/>
+              <stop offset="100%" stop-color="#c89a3f"/>
+            </linearGradient>
+            <linearGradient id="shimmerTrail" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="rgba(212,175,55,0)"/>
+              <stop offset="50%" stop-color="rgba(245,222,179,0.8)"/>
+              <stop offset="100%" stop-color="rgba(200,154,63,0)"/>
+            </linearGradient>
+            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+            </filter>
+          </defs>
+
+          <!-- Eyeshadow Gradient Arc -->
+          <path d="M 30 75 Q 100 20 170 75 Q 100 40 30 75 Z" fill="url(#shimmerTrail)" class="eyeshadow-sweep"/>
+
+          <!-- Main Eye Arch Line -->
+          <path d="M 25 75 Q 100 25 175 75" fill="none" stroke="#221c19" stroke-width="4" stroke-linecap="round" class="eye-contour"/>
+          
+          <!-- Lower Eye Lash Line -->
+          <path d="M 40 76 Q 100 105 160 76" fill="none" stroke="rgba(34,28,25,0.4)" stroke-width="2" stroke-dasharray="3 3"/>
+
+          <!-- Iris / Center Shimmer Glow -->
+          <ellipse cx="100" cy="72" rx="20" ry="14" fill="none" stroke="url(#goldGlam)" stroke-width="2" class="iris-glow" filter="url(#glow)"/>
+          <circle cx="100" cy="72" r="6" fill="#221c19"/>
+          <circle cx="104" cy="69" r="2.5" fill="#ffffff"/>
+
+          <!-- Eyelashes -->
+          <g class="lashes-group">
+            <path d="M 35 70 Q 25 55 18 48" stroke="#221c19" stroke-width="3" stroke-linecap="round"/>
+            <path d="M 55 52 Q 48 35 42 26" stroke="#221c19" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M 80 40 Q 76 20 72 10" stroke="#221c19" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 105 38 Q 105 18 105 8" stroke="#221c19" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 130 42 Q 134 22 138 12" stroke="#221c19" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 152 53 Q 160 36 168 28" stroke="#221c19" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M 168 70 Q 178 57 186 50" stroke="#221c19" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- Makeup Brush & Sparkle Sweep -->
+          <g class="brush-sweep-group">
+            <line x1="0" y1="0" x2="25" y2="-25" stroke="url(#goldGlam)" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="0,0 -4,-8 4,-8" fill="#d4af37"/>
+            <circle cx="0" cy="0" r="8" fill="url(#goldGlam)" filter="url(#glow)"/>
+          </g>
+
+          <!-- Floating Sparkle Dust -->
+          <circle cx="45" cy="35" r="2" fill="#d4af37" class="sparkle sp1"/>
+          <circle cx="145" cy="30" r="2.5" fill="#f5deb3" class="sparkle sp2"/>
+          <circle cx="100" cy="18" r="1.5" fill="#ffffff" class="sparkle sp3"/>
+        </svg>
+      </div>
+
+      <div class="preloader-text-wrap">
+        <span class="brand-name">LISA NICOLE</span>
+        <span class="brand-sub">BEAUTY &amp; ESTHETICS</span>
+        <div class="preloader-bar">
+          <div class="preloader-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- End preloader -->
+
+  <div class="progress-bar-container">
+    <div class="progress-bar"></div>
+  </div>
+
+  <!-- progress circle -->
+  <div class="paginacontainer">
+    <div class="progress-wrap">
+      <svg class="progress-circle svg-content" width="100%" height="100%" viewBox="-1 -1 102 102">
+        <path d="M50,1 a49,49 0 0,1 0,98 a49,49 0 0,1 0,-98" />
+      </svg>
+      <div class="top-arrow">
+        <svg width="12" height="20" viewBox="0 0 9 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0.999999 1L8 8L1 15" stroke="#1D1D1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+    </div>
+  </div>
+  <!-- End All Js -->
+
+
+
+  <!-- Mobile Menu -->
+  <div class="wionmenu-wrapper">
+    <div class="wionmenu-area text-center">
+      <div class="wionmenu-mobile-top">
+        <div class="mobile-logo">
+          <a href='index.html'>
+            <img src="assets/images/logo/logo-dark.svg" alt="logo">
+          </a>
+        </div>
+        <button class="wionmenu-toggle mobile">
+          <i class="ri-close-line"></i>
+        </button>
+      </div>
+      <div class="wionmobile-menu">
+        <ul>
+          <li class="menu-item-has-children">
+            <a href="#">Demos</a>
+            <ul class="sub-menu">
+              <li><a href='index.html'>Home 01</a></li>
+              <li><a href='index-02.html'>Home 02</a></li>
+              <li><a href='index-03.html'>Home 03</a></li>
+            </ul>
+          </li>
+          <li class="menu-item-has-children">
+            <a href="#">About</a>
+            <ul class="sub-menu">
+              <li><a href='about.html'>About 01</a></li>
+              <li><a href='about.html'>About 02</a></li>
+              <li><a href='about-03.html'>About 03</a></li>
+            </ul>
+          </li>
+          <li class="menu-item-has-children">
+            <a href="#">Pages</a>
+            <ul class="sub-menu">
+              <li class="menu-item-has-children">
+                <a href="#">Service</a>
+                <ul class="sub-menu">
+                  <li><a href='service.html'>Service</a></li>
+                  <li><a href='single-service.html'>Service Details</a></li>
+                </ul>
+              </li>
+              <li class="menu-item-has-children">
+                <a href="#">Portfolio</a>
+                <ul class="sub-menu">
+                  <li><a href='portfolio-01.html'>Portfolio 01</a></li>
+                  <li><a href='portfolio-02.html'>Portfolio 02</a></li>
+                  <li><a href='portfolio-03.html'>Portfolio 03</a></li>
+                  <li><a href='single-portfolio.html'>Portfolio Details</a></li>
+                </ul>
+              </li>
+              <li class="menu-item-has-children">
+                <a href="#">Team</a>
+                <ul class="sub-menu">
+                  <li><a href='team.html'>Team</a></li>
+                  <li><a href='single-team.html'>Team Details</a></li>
+                </ul>
+              </li>
+              <li><a href='faq.html'>Faq</a></li>
+              <li><a href='pricing.html'>Pricing</a></li>
+              <li><a href='error-404.html'>Error 404</a></li>
+            </ul>
+          </li>
+          <li class="menu-item-has-children">
+            <a href="#">Blog</a>
+            <ul class="sub-menu">
+              <li><a href='blog.html'>Blog</a></li>
+              <li><a href='single-blog.html'>Blog Details</a></li>
+            </ul>
+          </li>
+          <li class="menu-item-has-children">
+            <a href="#">Contact</a>
+            <ul class="sub-menu">
+              <li><a href='contact.html'>Contact 01</a></li>
+              <li><a href='contact.html'>Contact 02</a></li>
+              <li><a href='contact.html'>Contact 03</a></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      <div class="wionmobile-menu-btn">
+        <a class='wiondefault-btn wionheader-btn btn2' href='contact.html'>Contact us
+          <span class="wionbutton-icon">
+            <img class="arry1" src="assets/images/svg/arrow-right.png" alt="">
+            <img class="arry2" src="assets/images/svg/arrow-right.png" alt="">
+        </span>
+        </a>
+      </div>
+    </div>
+  </div>
+  <!-- End mobile menu -->
+
+  <header class="site-header wionheader-section" id="sticky-menu">
+    <div class="container">
+      <div class="row gx-3 align-items-center justify-content-between">
+        <div class="col-8 col-sm-auto ">
+          <div class="header-logo">
+            <a href='index.html'>
+              <img src="assets/images/logo/logo-dark.svg" alt="logo">
+            </a>
+          </div>
+        </div>
+        <div class="col">
+          <div class="wionmain-menu-item">
+            <nav class="main-menu menu-style1 d-none d-lg-block menu-left">
+              <ul>
+                <li class="menu-item-has-children">
+                  <a href="#">Demo</a>
+                  <ul class="sub-menu">
+                    <li>
+                      <a href='index.html'>Home 01</a>
+                    </li>
+                    <li>
+                      <a href='index-02.html'>Home 02</a>
+                    </li>
+                    <li>
+                      <a href='index-03.html'>Home 03</a>
+                    </li>
+                  </ul>
+                </li>
+                <li class="menu-item-has-children">
+                  <a href="#">About Us</a>
+                  <ul class="sub-menu">
+                    <li>
+                      <a href='about.html'>About 01</a>
+                    </li>
+                    <li>
+                      <a href='about.html'>About 02</a>
+                    </li>
+                    <li>
+                      <a href='about-03.html'>About 03</a>
+                    </li>
+                  </ul>
+                </li>
+                <li class="menu-item-has-children">
+                  <a href="#">Pages</a>
+                  <ul class="sub-menu">
+                    <li class="menu-item-has-children">
+                      <a class="no-border" href="#">Service</a>
+                      <ul class="sub-menu">
+                        <li><a href='service.html'>Service</a></li>
+                        <li><a href='single-service.html'>Service Details</a></li>
+                      </ul>
+                    </li>
+                    <li class="menu-item-has-children">
+                      <a class="no-border" href="#">Portfolio</a>
+                      <ul class="sub-menu">
+                        <li><a href='portfolio-01.html'>Portfolio 01</a></li>
+                        <li><a href='portfolio-02.html'>Portfolio 02</a></li>
+                        <li><a href='portfolio-03.html'>Portfolio 03</a></li>
+                        <li><a href='single-portfolio.html'>Portfolio Details</a></li>
+                      </ul>
+                    </li>
+                    <li class="menu-item-has-children">
+                      <a class="no-border" href="#">Team</a>
+                      <ul class="sub-menu">
+                        <li><a href='team.html'>Team</a></li>
+                        <li><a href='single-team.html'>Team Details</a></li>
+                      </ul>
+                    </li>
+                    <li><a href='faq.html'>Faq</a></li>
+                    <li><a href='pricing.html'>Pricing</a></li>
+                    <li><a href='error-404.html'>Error 404</a></li>
+                  </ul>
+                </li>
+                <li class="menu-item-has-children">
+                  <a class="no-border" href="#">Blog</a>
+                  <ul class="sub-menu">
+                    <li><a href='blog.html'>Blog</a></li>
+                    <li><a href='single-blog.html'>Blog Details</a></li>
+                  </ul>
+                </li>
+                <li class="menu-item-has-children">
+                  <a class="no-border" href="#">Contact</a>
+                  <ul class="sub-menu">
+                    <li><a href='contact.html'>Contact 01</a></li>
+                    <li><a href='contact.html'>Contact 02</a></li>
+                    <li><a href='contact.html'>Contact 03</a></li>
+                  </ul>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        </div>
+        <div class="col-auto d-flex align-items-center">
+          <a class='wiondefault-btn wionheader-btn' href='contact.html'>Contact us
+            <span class="wionbutton-icon">
+                <img class="arry1" src="assets/images/svg/arrow-right.png" alt="">
+                <img class="arry2" src="assets/images/svg/arrow-right.png" alt="">
+            </span>
+          </a>
+          <div class="wionheader-menu">
+            <nav class="navbar site-navbar justify-content-between">
+              <!-- Brand Logo-->
+              <!-- mobile menu trigger -->
+              <button class="wionmenu-toggle d-inline-block d-lg-none">
+                <span></span>
+              </button>
+              <!--/.Mobile Menu Hamburger Ends-->
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </header>
+  <!-- End mobile menu -->
+
+  <section class="wionabout-section1 wiondefault-bg team-page-sticky-section">
+    <div class="team-position-stickys">
+      <div class="container">
+        <div class="wionsection-title center max-width-800">
+          <div class="wionsub-title aos-init" data-aos-delay="400" data-aos="fade-up">
+            <p>We're a team of creative minds</p>
+          </div>
+          <h1 class="aos-init" data-aos-delay="500" data-aos="fade-up">Ava Reynolds</h1>
+        </div>
+        <div class="row">
+          <div class="col-lg-6">
+            <div class="team-sticky-top">
+              <div class="wionteam-d-thumb">
+                <img src="assets/images/team/team9.png" alt="">
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="wionteam-d-content">
+              <h3>Role</h3>
+              <p>Creative Director</p>
+            </div>
+            <div class="wionteam-d-content mt-50">
+              <h3>Bio:</h3>
+              <p>Ava Reynolds is the creative force behind our agency's boldest ideas. With over 10 years of experience in branding, digital design, and creative strategy, she leads the team with a mix of artistic intuition and strategic thinking.</p>
+            </div>
+            <div class="wionteam-d-content mt-50">
+              <h3>Skills:</h3>
+              <ul>
+                <li>
+                  <h4>Brand strategy & storytelling</h4>
+                </li>
+                <li>
+                  <h4>Visual identity design</h4>
+                </li>
+                <li>
+                  <h4>UI/UX Design</h4>
+                </li>
+                <li>
+                  <h4>Campaign concept development</h4>
+                </li>
+                <li>
+                  <h4>Team leadership & mentorship</h4>
+                </li>
+              </ul>
+            </div>
+            <div class="wionteam-d-content mt-50">
+              <h3>Education:</h3>
+              <ul>
+                <li>
+                  <h4>BFA in Graphic Design, Rhode Island School of Design</h4>
+                </li>
+                <li>
+                  <h4>Certification in Digital Branding – The Futur Academy</h4>
+                </li>
+              </ul>
+            </div>
+            <div class="wionteam-d-content mt-50">
+              <h3>Fun Fact:</h3>
+              <p>Ava collects vintage design books and finds design inspiration in street typography and indie cinema.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+  <!-- end hero -->
+
+  <div class="white-speech"></div>
+  <footer class="wionfooter-section">
+    <div class="wionsection-padding bg-heading wiondefault-bg margin-30 mb-0">
+      <div class="container">
+        <div class="wioncta-wrap3">
+
+          <div class="wionsub-title title2 aos-init" data-aos-delay="400" data-aos="fade-up">
+            <p>Get in Touch</p>
+          </div>
+          <h2 class="aos-init" data-aos-delay="500" data-aos="fade-up">Ready to enhance your glow? <span
+              style="color: wheat;">Book your beauty session with Lisa Nicole today!</span></h2>
+          <div class="wioncta-btn mt-80 aos-init" data-aos-delay="600" data-aos="fade-up">
+            <a class='wiondefault-btn white-outline' href='contact.html'
+              style="background-color: wheat; border-color: beige; color: #111111;">Book Appointment
+              <span class="wionbutton-icon">
+                <img class="arry1" src="assets/images/svg/arrow-white.svg" alt="">
+                <img class="arry2" src="assets/images/svg/arrow-white.svg" alt="">
+              </span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-sticky">
+      <div class="container">
+        <div class="wionfooter-top">
+          <div class="row">
+            <div class="col-xl-6">
+              <div class="wionfooter-textarea">
+                <div class="wionsub-title">
+                  <p>Get in touch</p>
+                </div>
+                <a href="mailto:Lisanicolenyllc@gmail.com">
+                  <h2 style="font-size: 28px;">Lisanicolenyllc@gmail.com</h2>
+                </a>
+              </div>
+            </div>
+            <div class="col-xl-5 offset-xl-1">
+              <div class="wionfooter-menu-wraper pl-30">
+                <div class="wionfooter-menu">
+                  <h4>Navigation</h4>
+                  <ul>
+                    <li>
+                      <a href='index.html'>Home</a>
+                    </li>
+                    <li>
+                      <a href='portfolio-01.html'>Work</a>
+                    </li>
+                    <li>
+                      <a href='about.html'>About</a>
+                    </li>
+                    <li>
+                      <a href='service.html'>Services</a>
+                    </li>
+                    <li>
+                      <a href='blog.html'>Articles</a>
+                    </li>
+                  </ul>
+                </div>
+                <div class="wionfooter-menu">
+                  <h4>Service Areas</h4>
+                  <ul>
+                    <li><a href='location-wantagh.html'>Wantagh, NY (Studio)</a></li>
+                    <li><a href='location-long-island.html'>Long Island, NY</a></li>
+                    <li><a href='location-nyc.html'>New York City (NYC)</a></li>
+                    <li><a href='location-queens-brooklyn.html'>Queens &amp; Brooklyn, NY</a></li>
+                    <li><a href='service-virtual-consultation.html'>Virtual (All 50 States &amp; International)</a>
+                    </li>
+                    <li><a href='contact.html'>Book Appointment</a></li>
+                  </ul>
+                </div>
+                <div class="wionfooter-menu">
+                  <h4>Follow Us</h4>
+                  <div class="social-icons-wrapper">
+                    <a href="https://www.instagram.com/lilifi777/" target="_blank" rel="noopener noreferrer"
+                      class="social-icon-btn instagram" title="Instagram (@lilifi777)" aria-label="Instagram">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                      </svg>
+                    </a>
+                    <a href="https://www.tiktok.com/@lisaf8829" target="_blank" rel="noopener noreferrer"
+                      class="social-icon-btn tiktok" title="TikTok (@lisaf8829)" aria-label="TikTok">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff">
+                        <path
+                          d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 1 1-5.2-1.74 2.89 2.89 0 0 1 2.31-2.22V8.2a6.34 6.34 0 1 0 6.34 6.34V9.25a8.27 8.27 0 0 0 4.77 1.52V7.32a4.85 4.85 0 0 1-1.00-.63z" />
+                      </svg>
+                    </a>
+                    <a href="tel:+18882751633" class="social-icon-btn phone" title="Call Us (+1 888-275-1633)"
+                      aria-label="Call Us">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path
+                          d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                        </path>
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+        <div class="wionfooter-bottom-wrap">
+          <div class="wionfooter-logo">
+            <a href='index.html'>
+              <img src="assets/images/logo.png" alt="Foote Logo">
+            </a>
+          </div>
+          <div class="wionfooter-bottom-text">
+            <p>© Copyright 2025, All Rights Reserved by FavDevs</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+
+
+
+
+
+  <!-- scripts -->
+  <script src="assets/js/jquery-3.7.1.min.js"></script>
+  <script src="assets/js/slick-slide-active-code.js"></script>
+
+  <script src="assets/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/jquery.mCustomScrollbar.min.js"></script>
+  <script src="assets/js/menu/menu.js"></script>
+  <script src="assets/js/slick.js"></script>
+  <script src="assets/js/aos.js"></script>
+  <script src="assets/js/modernizr.min.js"></script>
+  <script src="assets/js/faq.js"></script>
+  <script src="assets/js/swiper.min.js"></script>
+  <script src="assets/js/tilt.jquery.min.js"></script>
+  <script src="assets/js/gsap.js"></script>
+
+  <script src="assets/js/imagesloaded.pkgd.min.js"></script>
+  <script src="assets/js/gsap-scroll-smoother.js"></script>
+  <script src="assets/js/gsap-scroll-trigger.js"></script>
+  <script src="assets/js/gsap-split-text.js"></script>
+  <script src="https://maps.googleapis.com/maps/api/js?v=3&amp;key=AIzaSyArZVfNvjnLNwJZlLJKuOiWHZ6vtQzzb1Y"></script>
+  <script src="assets/js/counter.js"></script>
+  <script src="assets/js/odometer.min.js"></script>
+  <script src="assets/js/ScrollTrigger.min.js"></script>
+  <!-- <script src="assets/js/scroll-portfolio-animi.js"></script> -->
+  <!-- <script src="assets/js/gsap-scroll-animi.js"></script> -->
+
+  <script src="assets/js/app.js"></script>
+
+  <!-- START CALENDLY BADGE WIDGET -->
+  <link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet">
+  <script src="https://assets.calendly.com/assets/external/widget.js" type="text/javascript"></script>
+  <script type="text/javascript">
+    window.addEventListener('load', function () {
+      if (typeof Calendly !== 'undefined') {
+        Calendly.initBadgeWidget({
+          url: 'https://calendly.com/lisanicolenyllc/30min',
+          text: 'Book Consultation',
+          color: '#111111',
+          textColor: '#f5deb3',
+          branding: false
+        });
+      }
+    });
+  </script>
+  <!-- END CALENDLY BADGE WIDGET -->
+
+</body>
+
+<!-- Mirrored from wion-html.netlify.app/single-team by HTTrack Website Copier/3.x [XR&CO'2014], Sun, 28 Jun 2026 16:15:52 GMT -->
+</html>

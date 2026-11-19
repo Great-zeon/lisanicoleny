@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LisaNicoleNY - Website Redesign &amp; Local SEO Proposal</title>
+  
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.cdnfonts.com/css/satoshi" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/css/remixicon.css">
+  <link rel="stylesheet" href="assets/css/satoshi-font.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/app.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #0b0b0b;
+      --card-bg: #141414;
+      --card-border: rgba(245, 222, 179, 0.15);
+      --accent-wheat: #F5DEB3;
+      --accent-wheat-gold: #e6c280;
+      --text-main: #f5f5f7;
+      --text-muted: #a1a1a6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Progress Bar */
+    .progress-bar-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #d4af37, var(--accent-wheat));
+      width: 0%;
+      z-index: 10000;
+      transition: width 0.4s ease;
+    }
+
+    /* Top Navigation Header */
+    .pres-header {
+      position: fixed;
+      top: 4px;
+      left: 0;
+      right: 0;
+      height: 70px;
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 11, 11, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 9999;
+    }
+
+    .pres-brand {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .pres-brand img {
+      height: 38px;
+    }
+
+    .pres-badge {
+      background: rgba(245, 222, 179, 0.12);
+      color: var(--accent-wheat);
+      border: 1px solid rgba(245, 222, 179, 0.3);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .pres-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pres-btn {
+      background: #1c1c1e;
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.3s ease;
+    }
+
+    .pres-btn:hover {
+      background: var(--accent-wheat);
+      color: #111;
+      border-color: var(--accent-wheat);
+    }
+
+    .pres-btn.active {
+      background: var(--accent-wheat);
+      color: #111;
+    }
+
+    .slide-counter {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 0 10px;
+    }
+
+    /* Main Deck Container */
+    .deck-container {
+      width: 100vw;
+      height: calc(100vh - 74px);
+      margin-top: 74px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      padding: 40px 80px 60px 80px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(30px) scale(0.98);
+      transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Slide Content Components */
+    .slide-title-sub {
+      color: var(--accent-wheat);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .slide-title {
+      font-size: 44px;
+      font-weight: 700;
+      line-height: 1.15;
+      margin-bottom: 24px;
+      color: #ffffff;
+    }
+
+    .slide-title span {
+      color: var(--accent-wheat);
+    }
+
+    .slide-desc {
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      max-width: 850px;
+      margin-bottom: 40px;
+    }
+
+    /* Grid Cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      width: 100%;
+    }
+
+    .feature-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 30px;
+      transition: all 0.35s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card:hover {
+      border-color: var(--accent-wheat);
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: rgba(245, 222, 179, 0.1);
+      color: var(--accent-wheat);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+
+    .card-text {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Metric Badges */
+    .metric-box {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 15px;
+    }
+
+    .metric-val {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--accent-wheat);
+    }
+
+    .metric-lbl {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    /* Comparison Table */
+    .compare-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+
+    .compare-card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 35px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .compare-card.new-site {
+      border-color: rgba(245, 222, 179, 0.4);
+      background: linear-gradient(145deg, #181818 0%, #111111 100%);
+    }
+
+    .compare-head {
+      font-size: 20px;
+      font-weight: 700;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .compare-list {
+      list-style: none;
+    }
+
+    .compare-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      color: var(--text-muted);
+    }
+
+    .compare-list li i {
+      font-size: 18px;
+      margin-top: 2px;
+    }
+
+    .compare-list li.bad i {
+      color: #ff5252;
+    }
+
+    .compare-list li.good i {
+      color: #4caf50;
+    }
+
+    .compare-list li.good span {
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    /* Interactive Preview Frame */
+    .iframe-wrapper {
+      width: 100%;
+      height: 520px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      background: #000;
+      position: relative;
+    }
+
+    .iframe-wrapper iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .device-switcher {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 6px;
+      border-radius: 30px;
+      display: flex;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .device-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .device-btn.active {
+      background: var(--accent-wheat);
+      color: #111;
+    }
+
+    /* Footer Nav Controls at bottom right */
+    .bottom-nav {
+      position: fixed;
+      bottom: 25px;
+      right: 40px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      z-index: 9999;
+    }
+
+    .nav-arrow {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #1c1c1e;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .nav-arrow:hover {
+      background: var(--accent-wheat);
+      color: #111;
+      border-color: var(--accent-wheat);
+      transform: scale(1.05);
+    }
+
+    /* Keyframe Animations */
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 0 0 rgba(245, 222, 179, 0.4); }
+      70% { box-shadow: 0 0 0 15px rgba(245, 222, 179, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 222, 179, 0); }
+    }
+
+    .btn-glow {
+      animation: pulseGlow 2.5s infinite;
+    }
+
+    @media (max-width: 991px) {
+      .slide {
+        padding: 30px 30px 80px 30px;
+      }
+      .slide-title {
+        font-size: 32px;
+      }
+      .compare-container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <!-- Custom Internal Styles: Wheat Theme & Compact Calendly Chat Icon Beside Scroll Circle -->
+  <style>
+    /* Calendly Compact Circular Chat Icon - Positioned BESIDE Scroll-To-Top Circle */
+    .calendly-badge-widget {
+      position: fixed !important;
+      right: 75px !important;
+      bottom: 25px !important;
+      z-index: 99999 !important;
+      border-radius: 50% !important;
+      overflow: visible !important;
+    }
+    .calendly-badge-widget .calendly-badge-content {
+      width: 48px !important;
+      height: 48px !important;
+      min-width: 48px !important;
+      border-radius: 50% !important;
+      background-color: #1a1615 !important;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      font-size: 0 !important;
+      line-height: 0 !important;
+      color: transparent !important;
+      transition: all 0.3s ease !important;
+      cursor: pointer !important;
+    }
+
+    /* Hide any text spans inserted by Calendly badge script */
+    .calendly-badge-widget .calendly-badge-content * {
+      display: none !important;
+    }
+
+    /* Custom Chat Icon inside Calendly Badge */
+    .calendly-badge-widget .calendly-badge-content::before {
+      content: '' !important;
+      width: 22px !important;
+      height: 22px !important;
+      display: block !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f5deb3'%3E%3Cpath d='M10 3H14C18.4183 3 22 6.58172 22 11C22 15.4183 18.4183 19 14 19V22.5C14 22.7761 13.7761 23 13.5 23C13.3804 23 13.2649 22.9572 13.1743 22.879L8.72491 19H4C1.79086 19 0 17.2091 0 15V7C0 4.79086 1.79086 3 4 3H10Z'/%3E%3C/svg%3E") !important;
+      background-size: contain !important;
+      background-repeat: no-repeat !important;
+      background-position: center !important;
+    }
+
+    /* Wheat Hover State for Calendly Chat Icon */
+    .calendly-badge-widget .calendly-badge-content:hover {
+      background-color: #f5deb3 !important;
+      transform: scale(1.08) !important;
+      box-shadow: 0 6px 20px rgba(245, 222, 179, 0.4) !important;
+    }
+    .calendly-badge-widget .calendly-badge-content:hover::before {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23111111'%3E%3Cpath d='M10 3H14C18.4183 3 22 6.58172 22 11C22 15.4183 18.4183 19 14 19V22.5C14 22.7761 13.7761 23 13.5 23C13.3804 23 13.2649 22.9572 13.1743 22.879L8.72491 19H4C1.79086 19 0 17.2091 0 15V7C0 4.79086 1.79086 3 4 3H10Z'/%3E%3C/svg%3E") !important;
+    }
+  </style>
+
+
+<style>
+  @media (max-width: 767px) {
+    
+
+    .wionportfolio-slider-js-init .slick-slide {
+      padding: 0 10px !important;
+    }
+
+    .wionp-wrap {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin-bottom: 25px !important;
+    }
+
+    .wionp-thumb,
+    .wionp-thumb a {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 260px !important;
+      display: block !important;
+      overflow: hidden !important;
+      border-radius: 16px !important;
+    }
+
+    .wionp-thumb img {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 260px !important;
+      object-fit: cover !important;
+      border-radius: 16px !important;
+    }
+
+    .wionp-content-wrap {
+      display: block !important;
+      position: relative !important;
+      padding-top: 14px !important;
+      padding-right: 55px !important; /* Reserve top-right space for circular arrow icon */
+      margin-top: 0 !important;
+    }
+
+    .wionp-title {
+      width: 100% !important;
+      padding-right: 0 !important;
+    }
+
+    .wionp-title h3 {
+      font-size: 21px !important;
+      line-height: 1.35 !important;
+      margin-bottom: 6px !important;
+      font-weight: 700 !important;
+    }
+
+    .wionp-title p {
+      font-size: 14px !important;
+      line-height: 1.5 !important;
+      color: #555555 !important;
+      margin-bottom: 0 !important;
+    }
+
+    .wionp-btn-icon {
+      position: absolute !important;
+      right: 5px !important;
+      top: 14px !important;
+      margin: 0 !important;
+    }
+
+    .wionp-btn-icon a.wionportfolio-btn {
+      width: 44px !important;
+      height: 44px !important;
+      line-height: 44px !important;
+      font-size: 18px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Progress Bar -->
+  <div class="progress-bar-top" id="progressBar"></div>
+
+  <!-- Header -->
+  <header class="pres-header">
+    <div class="pres-brand">
+      <img src="assets/images/logo.png" alt="LisaNicoleNY Logo">
+      <span class="pres-badge">Website Redesign Proposal</span>
+    </div>
+
+    <div class="pres-controls">
+      <span class="slide-counter" id="slideCounter">Slide 1 of 7</span>
+      <button class="pres-btn" id="prevBtn" onclick="changeSlide(-1)"><i class="ri-arrow-left-s-line"></i> Prev</button>
+      <button class="pres-btn" id="nextBtn" onclick="changeSlide(1)">Next <i class="ri-arrow-right-s-line"></i></button>
+      <a class="pres-btn active btn-glow" href="index.html" target="_blank"><i class="ri-external-link-line"></i> View Live Site</a>
+    </div>
+  </header>
+
+  <!-- Deck Container -->
+  <main class="deck-container" id="deckContainer">
+
+    <!-- SLIDE 1: Cover -->
+    <section class="slide active" id="slide-1">
+      <div class="container-fluid">
+        <div class="row align-items-center">
+          <div class="col-lg-7">
+            <div class="slide-title-sub">EXCLUSIVELY PREPARED FOR LISA NICOLE FINDLAY</div>
+            <h1 class="slide-title">Elevating <span>LisaNicoleNY</span> into Long Island &amp; NYC’s Premier Luxury Beauty Destination</h1>
+            <p class="slide-desc">A comprehensive website redesign, mobile experience upgrade, and targeted local SEO strategy to convert online visitors into high-value repeat esthetics &amp; glam clients.</p>
+
+            <div class="d-flex gap-3 mt-4">
+              <button class="pres-btn active px-4 py-3" onclick="changeSlide(1)" style="font-size: 16px;">
+                Explore Proposal Deck <i class="ri-arrow-right-line ms-1"></i>
+              </button>
+              <a class="pres-btn px-4 py-3" href="index.html" target="_blank" style="font-size: 16px; background: transparent;">
+                Preview Live Redesign <i class="ri-eye-line ms-1"></i>
+              </a>
+            </div>
+          </div>
+
+          <div class="col-lg-5 mt-5 mt-lg-0">
+            <div class="feature-card" style="border-color: rgba(245, 222, 179, 0.3); background: linear-gradient(160deg, #1c1c1e 0%, #111111 100%);">
+              <div class="card-icon"><i class="ri-award-line"></i></div>
+              <h3 class="card-title">Brand Impact Strategy</h3>
+              <p class="card-text">Combining your FIT alumnus pedigree, licensed esthetician expertise, and signature cosmetics line into a high-converting digital storefront.</p>
+              
+              <div class="mt-4 pt-3 border-top border-secondary">
+                <div class="row">
+                  <div class="col-6">
+                    <div class="metric-val">3.5x</div>
+                    <div class="metric-lbl">Target Booking Growth</div>
+                  </div>
+                  <div class="col-6">
+                    <div class="metric-val">#1</div>
+                    <div class="metric-lbl">Wantagh NY Local SEO Goal</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: Business Audit & Opportunity -->
+    <section class="slide" id="slide-2">
+      <div class="container-fluid">
+        <div class="slide-title-sub">WHY REDESIGN NOW?</div>
+        <h2 class="slide-title">Current Site vs. <span>Redesign Transformation</span></h2>
+        <p class="slide-desc">We analyzed your existing website (lisanicoleny.com) and identified key areas where modern design &amp; local search optimization will dramatically increase client bookings.</p>
+
+        <div class="compare-container">
+          <!-- Current Website -->
+          <div class="compare-card">
+            <div class="compare-head" style="color: #ff5252;">
+              <i class="ri-close-circle-line"></i> Current Website Challenges
+            </div>
+            <ul class="compare-list">
+              <li class="bad"><i class="ri-close-line"></i> <span>Dated Visual Layout:</span> Standard generic template that doesn't reflect your high-end FIT fashion &amp; esthetics credentials.</li>
+              <li class="bad"><i class="ri-close-line"></i> <span>Missing Pricing Clarity:</span> Clients have to hunt or leave the site to find basic service pricing ($35 - $75+).</li>
+              <li class="bad"><i class="ri-close-line"></i> <span>Unoptimized Mobile View:</span> Menu &amp; booking buttons break or align poorly on mobile smartphones.</li>
+              <li class="bad"><i class="ri-close-line"></i> <span>Zero Local SEO Targeting:</span> Missing Wantagh, Nassau County, Long Island &amp; NYC local keyword landing pages.</li>
+            </ul>
+          </div>
+
+          <!-- New Redesign Proposal -->
+          <div class="compare-card new-site">
+            <div class="compare-head" style="color: var(--accent-wheat);">
+              <i class="ri-checkbox-circle-line"></i> Proposed Redesign Advantages
+            </div>
+            <ul class="compare-list">
+              <li class="good"><i class="ri-check-line"></i> <span>High-Fashion Editorial Aesthetic:</span> Sleek dark &amp; wheat gold color palette showcasing your makeup artistry &amp; skincare brand.</li>
+              <li class="good"><i class="ri-check-line"></i> <span>Transparent Service Menu:</span> Full 9-service catalog with clear duration, pricing, and instant "Book Now" buttons.</li>
+              <li class="good"><i class="ri-check-line"></i> <span>100% Responsive Mobile Experience:</span> Fast loading times with floating chat/appointment button.</li>
+              <li class="good"><i class="ri-check-line"></i> <span>Hyper-Targeted NY Local SEO:</span> Pre-configured pages for Wantagh (Main Studio), Long Island, NYC, and Queens/Brooklyn.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: Visual & Aesthetic Upgrade -->
+    <section class="slide" id="slide-3">
+      <div class="container-fluid">
+        <div class="slide-title-sub">VISUAL BRAND EXPERIENCE</div>
+        <h2 class="slide-title">Reflecting your <span>FIT Alumnus Quality</span> &amp; Artistry</h2>
+        <p class="slide-desc">Every element of the new interface is tailored to evoke luxury, cleanliness, and clinical esthetic trust.</p>
+
+        <div class="card-grid">
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-palette-line"></i></div>
+            <h3 class="card-title">Curated Wheat &amp; Dark Palette</h3>
+            <p class="card-text">Replaced harsh generic colors with a luxury dark mode and warm wheat gold accents (`#F5DEB3`), creating a high-end spa &amp; boutique atmosphere.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-sparkles-line"></i></div>
+            <h3 class="card-title">Micro-Animations &amp; Reveal</h3>
+            <p class="card-text">Smooth scroll animations, hover reveals, and sleek transitions that wow clients from their very first click.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-magic-line"></i></div>
+            <h3 class="card-title">No Text Overlap Effects</h3>
+            <p class="card-text">Custom CSS masking effects in the hero section for a dynamic visual presentation.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: Local SEO Strategy -->
+    <section class="slide" id="slide-4">
+      <div class="container-fluid">
+        <div class="slide-title-sub">SEO DOMINANCE IN NEW YORK</div>
+        <h2 class="slide-title">Ranking #1 in <span>Wantagh, Long Island &amp; NYC</span></h2>
+        <p class="slide-desc">We built a local search strategy into the site structure so potential clients in your exact service area find LisaNicoleNY first on Google.</p>
+
+        <div class="card-grid">
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-search-eye-line"></i></div>
+            <h3 class="card-title">Targeted Local Keywords</h3>
+            <p class="card-text">Pre-configured meta titles &amp; tags targeting: <i>"Licensed Esthetician Wantagh NY"</i>, <i>"Makeup Artist Long Island"</i>, <i>"MUA NYC"</i>, and <i>"Lash Specialist Nassau County"</i>.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-map-pin-line"></i></div>
+            <h3 class="card-title">Location Dropdown Menu</h3>
+            <p class="card-text">Dedicated dropdown menu in navigation for your key service hubs: <b>Wantagh (Studio)</b>, <b>Long Island</b>, <b>New York City</b>, and <b>Queens/Brooklyn</b>.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-google-line"></i></div>
+            <h3 class="card-title">Google Maps &amp; Schema Markup</h3>
+            <p class="card-text">Rich snippet markup for local esthetician businesses, enhancing your Google Maps pack rankings and local search visibility.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: Service Menu & Booking Flow -->
+    <section class="slide" id="slide-5">
+      <div class="container-fluid">
+        <div class="slide-title-sub">CONVERSION &amp; BOOKING ENGINE</div>
+        <h2 class="slide-title">Streamlined <span>Services &amp; Pricing</span> Showcase</h2>
+        <p class="slide-desc">A consumer-friendly layout displaying your full 9-service offering with exact durations, transparent pricing ($35 - $75+), and frictionless booking links.</p>
+
+        <div class="card-grid">
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-scissors-cut-line"></i></div>
+            <h3 class="card-title">Homepage 4-Service Showcase</h3>
+            <p class="card-text">Featured cards for <b>Skincare Analysis ($60)</b>, <b>Soft Glam Makeover ($75)</b>, <b>Eyelash Extensions ($75)</b>, and <b>Firming Facial ($75)</b> to immediately capture interest.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-list-check-2"></i></div>
+            <h3 class="card-title">Full Service Page Catalog</h3>
+            <p class="card-text">A dedicated `service.html` page listing all 9 services (including consultations, manicures, pedicures &amp; tutorials) with direct "Book Now" actions.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-chat-smile-2-line"></i></div>
+            <h3 class="card-title">Compact Floating Chat Icon</h3>
+            <p class="card-text">Sleek, unobtrusive circular chat button positioned beside the scroll circle for instant client inquiries without cluttering the screen.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: Live Redesign Prototype -->
+    <section class="slide" id="slide-6">
+      <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <div class="slide-title-sub">INTERACTIVE DEMO</div>
+            <h2 class="slide-title mb-0">Experience the <span>Live Redesign Prototype</span></h2>
+          </div>
+
+          <a class="pres-btn active px-4 py-2" href="index.html" target="_blank">
+            Open in Full Tab <i class="ri-external-link-line ms-1"></i>
+          </a>
+        </div>
+
+        <div class="iframe-wrapper">
+          <div class="device-switcher">
+            <button class="device-btn active" onclick="setIframeView('100%')"><i class="ri-computer-line"></i> Desktop</button>
+            <button class="device-btn" onclick="setIframeView('414px')"><i class="ri-smartphone-line"></i> Mobile</button>
+          </div>
+          <iframe id="previewFrame" src="index.html"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: Rollout & Action Plan -->
+    <section class="slide" id="slide-7">
+      <div class="container-fluid text-center max-w900 mx-auto">
+        <div class="slide-title-sub">NEXT STEPS &amp; LAUNCH PLAN</div>
+        <h2 class="slide-title">Ready to Launch <span>LisaNicoleNY's New Digital Era?</span></h2>
+        <p class="slide-desc mx-auto" style="max-width: 700px;">We can seamlessly migrate your domain (lisanicoleny.com), connect your social channels, and index your new local SEO pages within 48 hours.</p>
+
+        <div class="card-grid text-start mt-4">
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-number-1"></i></div>
+            <h3 class="card-title">Step 1: Content &amp; Media Sync</h3>
+            <p class="card-text">Finalize photo gallery uploads, cosmetics brand product links, and booking URL integration.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-number-2"></i></div>
+            <h3 class="card-title">Step 2: Domain &amp; SEO Deployment</h3>
+            <p class="card-text">Point lisanicoleny.com to the high-speed server and submit XML sitemaps to Google Search Console.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="card-icon"><i class="ri-number-3"></i></div>
+            <h3 class="card-title">Step 3: Social &amp; Marketing Launch</h3>
+            <p class="card-text">Promote the new website on Instagram &amp; LinkedIn to announce the launch to your existing client base.</p>
+          </div>
+        </div>
+
+        <div class="mt-5 d-flex justify-content-center gap-3">
+          <a class="pres-btn active btn-glow px-5 py-3" href="index.html" target="_blank" style="font-size: 18px; border-radius: 40px;">
+            <i class="ri-checkbox-circle-line me-2"></i> Approve Redesign &amp; Preview Site
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation Arrow Controls -->
+  <div class="bottom-nav">
+    <div class="nav-arrow" id="navPrev" onclick="changeSlide(-1)"><i class="ri-arrow-left-line"></i></div>
+    <div class="nav-arrow" id="navNext" onclick="changeSlide(1)"><i class="ri-arrow-right-line"></i></div>
+  </div>
+
+  <!-- Interactive Slide Controller JS -->
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 7;
+
+    function updateDeck() {
+      // Update Slide Classes
+      for (let i = 1; i <= totalSlides; i++) {
+        const slide = document.getElementById(`slide-${i}`);
+        if (slide) {
+          if (i === currentSlide) {
+            slide.classList.add('active');
+          } else {
+            slide.classList.remove('active');
+          }
+        }
+      }
+
+      // Update Counter & Progress Bar
+      const counter = document.getElementById('slideCounter');
+      if (counter) counter.innerText = `Slide ${currentSlide} of ${totalSlides}`;
+
+      const progressBar = document.getElementById('progressBar');
+      if (progressBar) {
+        const percentage = (currentSlide / totalSlides) * 100;
+        progressBar.style.width = `${percentage}%`;
+      }
+    }
+
+    function changeSlide(direction) {
+      currentSlide += direction;
+      if (currentSlide < 1) currentSlide = 1;
+      if (currentSlide > totalSlides) currentSlide = totalSlides;
+      updateDeck();
+    }
+
+    // Keyboard Arrow Navigation
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+        changeSlide(1);
+      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        changeSlide(-1);
+      } else if (event.key === 'Home') {
+        currentSlide = 1;
+        updateDeck();
+      } else if (event.key === 'End') {
+        currentSlide = totalSlides;
+        updateDeck();
+      }
+    });
+
+    // Device Viewport Switcher for Slide 6
+    function setIframeView(width) {
+      const frame = document.getElementById('previewFrame');
+      const btns = document.querySelectorAll('.device-btn');
+      
+      if (frame) {
+        frame.style.maxWidth = width;
+        frame.style.margin = '0 auto';
+        frame.style.display = 'block';
+      }
+
+      btns.forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+    }
+
+    // Initialize
+    updateDeck();
+  </script>
+
+  <!-- START CALENDLY BADGE WIDGET -->
+  <link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet">
+  <script src="https://assets.calendly.com/assets/external/widget.js" type="text/javascript"></script>
+  <script type="text/javascript">
+    window.addEventListener('load', function () {
+      if (typeof Calendly !== 'undefined') {
+        Calendly.initBadgeWidget({
+          url: 'https://calendly.com/lisanicolenyllc/30min',
+          text: 'Book Consultation',
+          color: '#111111',
+          textColor: '#f5deb3',
+          branding: false
+        });
+      }
+    });
+  </script>
+  <!-- END CALENDLY BADGE WIDGET -->
+
+</body>
+</html>
