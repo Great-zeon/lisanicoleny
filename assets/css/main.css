@@ -1296,3 +1296,45 @@ a.log-in-btn:hover:after {
   transform: scale(1.15);
 }
 
+/* ==========================================================================
+   Responsive Overflow & Core Web Vitals Layout Shifts Protection
+   ========================================================================== */
+html, body {
+  overflow-x: hidden !important;
+  max-width: 100vw;
+  box-sizing: border-box;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  
+  .container {
+    padding-left: 15px !important;
+    padding-right: 15px !important;
+    max-width: 100% !important;
+  }
+}
+
+/* Refined Designer Button Styling */
+.wiondefault-btn,
+.btn,
+.btn-primary,
+button.wiondefault-btn {
+  border-radius: 6px !important;
+  text-decoration: none !important;
+}
+
+/* Images Responsive & Prevent Layout Shifts */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+

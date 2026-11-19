@@ -173,7 +173,7 @@
 
       // Button feedback animation
       const origText = addBtn.innerHTML;
-      addBtn.innerHTML = `✓ Added (${shadeName})`;
+      addBtn.innerHTML = ` Added (${shadeName})`;
       addBtn.style.backgroundColor = '#10b981';
       addBtn.style.color = '#ffffff';
 
@@ -291,7 +291,7 @@
           </div>
 
           <div class="cart-shipping-notice">
-            <small>🚚 <strong>Express Shipping Available:</strong> Charlotte NC (Uptown/Downtown), Atlanta, Long Island & NYC Area</small>
+            <small><i class="ri-truck-line"></i> <strong>Express Shipping Available:</strong> Charlotte NC (Uptown/Downtown), Atlanta, Long Island & NYC Area</small>
           </div>
 
           <div id="cart-drawer-body" class="cart-drawer-body">
@@ -319,7 +319,7 @@
             </div>
 
             <button id="cart-checkout-btn" class="wiondefault-btn btn-checkout w-100 mt-3">
-              Proceed to Checkout &nbsp;🔒
+              Proceed to Checkout <i class="ri-lock-line"></i>
             </button>
           </div>
         </div>
@@ -416,7 +416,7 @@
     if (cart.length === 0) {
       drawerBody.innerHTML = `
         <div class="cart-empty-state">
-          <div class="empty-bag-icon">🛍️</div>
+          <div class="empty-bag-icon"><i class="ri-shopping-bag-3-line"></i></div>
           <p>Your shopping bag is empty.</p>
           <a href="shop.html" class="wiondefault-btn btn-sm mt-2" onclick="document.getElementById('shop-cart-drawer').classList.remove('open')">Browse Shop</a>
         </div>
@@ -538,7 +538,7 @@
     if (!containerEl) return;
 
     if (!window.paypal) {
-      containerEl.innerHTML = '<div class="text-center py-2 text-muted"><small>⏳ Loading secure PayPal checkout...</small></div>';
+      containerEl.innerHTML = '<div class="text-center py-2 text-muted"><small> Loading secure PayPal checkout...</small></div>';
       loadPayPalSDK(function () {
         renderPayPalSmartButtons(containerEl, getCustInfo, onSuccess);
       });
@@ -649,7 +649,7 @@
       html: `
         <div class="text-start mb-3" style="font-size: 0.9rem;">
           <div class="p-3 mb-3 bg-light rounded text-dark border">
-            <h6 class="mb-2 font-weight-bold" style="color: #1b1614;">🛍️ Order Summary ($${subtotal.toFixed(2)} USD):</h6>
+            <h6 class="mb-2 font-weight-bold" style="color: #1b1614;"><i class="ri-shopping-bag-3-line"></i> Order Summary ($${subtotal.toFixed(2)} USD):</h6>
             ${itemListHtml}
             <div class="border-top pt-2 mt-2 d-flex justify-content-between font-weight-bold">
               <span>Total Amount:</span>
@@ -657,7 +657,7 @@
             </div>
           </div>
 
-          <p class="mb-2 font-weight-bold" style="color: #1b1614;">🚚 Enter Shipping &amp; Delivery Address:</p>
+          <p class="mb-2 font-weight-bold" style="color: #1b1614;"><i class="ri-truck-line"></i> Enter Shipping &amp; Delivery Address:</p>
           <div class="row g-2">
             <div class="col-12">
               <input type="text" id="cust-name" class="form-control form-control-sm" placeholder="Full Name *" required>
@@ -682,11 +682,11 @@
             </div>
           </div>
 
-          <p class="mt-3 mb-2 font-weight-bold" style="color: #1b1614;">💳 Pay via PayPal or Cards:</p>
+          <p class="mt-3 mb-2 font-weight-bold" style="color: #1b1614;"><i class="ri-bank-card-line"></i> Pay via PayPal or Cards:</p>
           
           <div class="checkout-paypal-wrapper p-3 bg-white rounded border mb-3" style="border: 2px solid #003087 !important; background-color: #fafafa;">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="font-weight-bold" style="color: #003087; font-size: 0.95rem;">🅿️ Official PayPal &amp; Cards</span>
+              <span class="font-weight-bold" style="color: #003087; font-size: 0.95rem;"><i class="ri-paypal-line"></i> Official PayPal &amp; Cards</span>
               <span class="badge bg-success">Instant Live Payment</span>
             </div>
             <small class="text-muted d-block mb-2">Pay securely with PayPal balance, Debit/Credit Card, Venmo or Pay Later:</small>
@@ -696,11 +696,11 @@
           <p class="mb-2 font-weight-bold" style="color: #1b1614;">Alternative Payment Options:</p>
           <div class="d-grid gap-2">
             <button id="swal-pay-zelle" class="btn btn-outline-purple font-weight-bold p-2 text-start d-flex justify-content-between align-items-center" style="border: 2px solid #6b21a8; color: #6b21a8; background-color: #f3e8ff;">
-              <span>⚡ Zelle Business (Scan QR Code)</span>
+              <span> Zelle Business (Scan QR Code)</span>
               <small class="badge bg-purple text-white" style="background-color: #6b21a8;">QR Code</small>
             </button>
             <button id="swal-pay-cashapp" class="btn text-white font-weight-bold p-2 text-start d-flex justify-content-between align-items-center" style="background-color: #00D632;">
-              <span>💵 Cash App ($LisaNicoleNY)</span>
+              <span>Cash App ($LisaNicoleNY)</span>
               <small class="badge bg-dark">Cash App</small>
             </button>
           </div>
@@ -765,7 +765,7 @@
               paypal_txn_id: orderData.paypal_txn_id || 'N/A',
               order_summary: orderData.order_items,
               order_total: orderData.total_amount,
-              subject: `🛍️ NEW ORDER #${orderData.order_id} - ${orderData.cust_name}`
+              subject: `️ NEW ORDER #${orderData.order_id} - ${orderData.cust_name}`
             }, SHOP_CONFIG.EMAILJS_PUBLIC_KEY).catch(err => console.error("EmailJS Order Error:", err));
           }
 
@@ -778,7 +778,7 @@
             (orderData.paypal_txn_id ? `• PayPal Txn ID: ${orderData.paypal_txn_id}\n` : '') +
             `• Items:\n${orderData.order_items}`);
           const whatsappUrl = `https://wa.me/18882751633?text=${smsText}`;
-          const mailtoUrl = `mailto:${SHOP_CONFIG.BUSINESS_EMAIL}?subject=${encodeURIComponent(`🛍️ ORDER #${orderData.order_id} Details - ${orderData.cust_name}`)}&body=${smsText}`;
+          const mailtoUrl = `mailto:${SHOP_CONFIG.BUSINESS_EMAIL}?subject=${encodeURIComponent(`️ ORDER #${orderData.order_id} Details - ${orderData.cust_name}`)}&body=${smsText}`;
 
           setTimeout(() => {
             // Success Receipt & Instructions Modal
@@ -791,7 +791,7 @@
               paymentInstructionHtml = `
                 <div class="p-3 bg-light rounded text-start mb-3 border border-success" style="font-size: 0.9rem;">
                   <div class="d-flex justify-content-between align-items-center mb-2">
-                    <strong style="color: #10b981; font-size: 1.05rem;">✓ PayPal Payment Successful</strong>
+                    <strong style="color: #10b981; font-size: 1.05rem;"> PayPal Payment Successful</strong>
                     <span class="badge bg-success text-white">CAPTURED</span>
                   </div>
                   <div class="p-2 rounded bg-white border" style="font-size:0.85rem;">
@@ -804,7 +804,7 @@
             } else if (paymentMethod.includes('Zelle')) {
               paymentInstructionHtml = `
                 <div class="p-3 bg-light rounded text-center mb-3 border border-warning" style="font-size: 0.9rem;">
-                  <strong style="color: #1b1614; font-size: 1.05rem;">⚡ Scan to Pay with Zelle:</strong><br>
+                  <strong style="color: #1b1614; font-size: 1.05rem;"> Scan to Pay with Zelle:</strong><br>
                   <div class="my-3 text-center">
                     <img src="${SHOP_CONFIG.ZELLE_QR_IMG}" alt="Lisa Nicole NY LLC Zelle Business QR Code" style="max-width: 220px; width: 100%; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); border: 3px solid #6b21a8;" class="img-fluid">
                   </div>
@@ -828,7 +828,7 @@
                   </div>
                   
                   <div class="p-2 mt-3 rounded text-start" style="background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;">
-                    <strong>⚠️ Important Zelle Step:</strong><br>
+                    <strong>️ Important Zelle Step:</strong><br>
                     Please paste <strong>Order #${orderData.order_id}</strong> in the Zelle memo/note box when sending payment!
                   </div>
                 </div>
@@ -836,10 +836,10 @@
             } else if (paymentMethod.includes('Cash App')) {
               paymentInstructionHtml = `
                 <div class="p-3 bg-light rounded text-center mb-3 border border-success" style="font-size: 0.9rem;">
-                  <strong style="color: #1b1614; font-size: 1.05rem;">💵 Pay via Cash App:</strong><br>
+                  <strong style="color: #1b1614; font-size: 1.05rem;"><i class="ri-money-dollar-circle-line"></i> Pay via Cash App:</strong><br>
                   <div class="my-3">
                     <a href="${SHOP_CONFIG.CASHAPP_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-success font-weight-bold w-100 py-2" style="background-color: #00D632; border: none; font-size: 1rem; border-radius: 8px;">
-                      ⚡ Click Here to Pay on Cash App (${SHOP_CONFIG.CASHAPP_TAG})
+                       Click Here to Pay on Cash App (${SHOP_CONFIG.CASHAPP_TAG})
                     </a>
                   </div>
                   <div class="text-start p-3 rounded" style="background: #ffffff; border: 1px solid #e5e7eb;">
@@ -858,7 +858,7 @@
                   </div>
 
                   <div class="p-2 mt-3 rounded text-start" style="background: #dcfce7; border: 1px solid #22c55e; color: #14532d;">
-                    <strong>⚠️ Important Cash App Step:</strong><br>
+                    <strong>️ Important Cash App Step:</strong><br>
                     Please paste <strong>Order #${orderData.order_id}</strong> in the Cash App note box when sending payment!
                   </div>
                 </div>
@@ -866,7 +866,7 @@
             } else {
               paymentInstructionHtml = `
                 <div class="p-3 bg-light rounded text-start mb-3 border border-primary" style="font-size: 0.9rem;">
-                  <strong style="color: #1b1614;">🅿️ PayPal Direct Link:</strong><br>
+                  <strong style="color: #1b1614;"><i class="ri-paypal-line"></i> PayPal Direct Link:</strong><br>
                   Complete <strong>${orderData.total_amount}</strong> payment at:<br>
                   <a href="${SHOP_CONFIG.PAYPAL_ME_LINK}" target="_blank" class="btn btn-sm btn-primary mt-2 font-weight-bold w-100 py-2">Pay via PayPal (${SHOP_CONFIG.PAYPAL_ME_LINK})</a>
                 </div>
@@ -875,7 +875,7 @@
 
             Swal.fire({
               icon: 'success',
-              title: orderData.paypal_txn_id ? 'Payment Verified & Order Confirmed! 🎉' : 'Order Placed! Next Steps 👇',
+              title: orderData.paypal_txn_id ? 'Payment Verified & Order Confirmed!' : 'Order Placed! Next Steps',
               html: `
                 <div class="text-center">
                   <p class="mb-1">Thank you, <strong>${orderData.cust_name}</strong>!</p>
@@ -884,25 +884,25 @@
                   ${paymentInstructionHtml}
 
                   <div class="p-3 bg-light rounded text-start mb-3" style="font-size: 0.88rem;">
-                    <strong>🚚 Delivery Destination Saved:</strong><br>
+                    <strong><i class="ri-truck-line"></i> Delivery Destination Saved:</strong><br>
                     ${orderData.cust_address}<br><br>
-                    <strong>💳 Payment Choice:</strong> ${orderData.payment_method}<br>
-                    <strong>💰 Total Amount:</strong> ${orderData.total_amount}
+                    <strong><i class="ri-bank-card-line"></i> Payment Choice:</strong> ${orderData.payment_method}<br>
+                    <strong><i class="ri-price-tag-3-line"></i> Total Amount:</strong> ${orderData.total_amount}
                   </div>
 
                   <div class="d-grid gap-2 mb-2">
                     <a href="${whatsappUrl}" target="_blank" class="btn btn-outline-success btn-sm font-weight-bold">
-                      📱 Text/WhatsApp Order Details directly to Lisa (+1 888-275-1633)
+                      <i class="ri-chat-3-line"></i> Text Order Details directly to Lisa (+1 888-275-1633)
                     </a>
                     <a href="${mailtoUrl}" target="_blank" class="btn btn-outline-dark btn-sm font-weight-bold">
-                      ✉️ Email Order Receipt to ${SHOP_CONFIG.BUSINESS_EMAIL}
+                      ️ Email Order Receipt to ${SHOP_CONFIG.BUSINESS_EMAIL}
                     </a>
                   </div>
 
                   <p class="small text-muted">Lisa Nicole has received your order details and is preparing your items for packaging and express delivery!</p>
                 </div>
               `,
-              confirmButtonText: 'Back to Shop 🛍️',
+              confirmButtonText: 'Back to Shop',
               confirmButtonColor: '#1b1614'
             });
           }, 1200);

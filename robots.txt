@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# Exclude internal 404 error page from crawl index
+Disallow: /404.html
+Disallow: /error-404.html
+
+Sitemap: https://www.lisanicoleny.com/sitemap.xml

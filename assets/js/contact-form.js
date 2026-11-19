@@ -130,7 +130,18 @@
         // Reset Form Fields
         form.reset();
 
-        // Show SweetAlert Success Alert
+        // Remove any existing alerts
+        const existingAlert = form.querySelector('.form-status-alert');
+        if (existingAlert) existingAlert.remove();
+
+        // Create and insert inline success message
+        const successAlert = document.createElement('div');
+        successAlert.className = 'form-status-alert alert alert-success';
+        successAlert.style.cssText = 'background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; padding: 16px; border-radius: 6px; margin-bottom: 20px; font-weight: 500; font-size: 15px;';
+        successAlert.innerHTML = '<i class="ri-checkbox-circle-line" style="font-size: 18px; vertical-align: middle; margin-right: 6px;"></i> <strong>Thank you!</strong> Your message has been sent successfully. Lisa Nicole will review your inquiry and get back to you shortly.';
+        form.insertBefore(successAlert, form.firstChild);
+
+        // Show SweetAlert Success Alert if available
         if (typeof Swal !== 'undefined') {
           Swal.fire({
             icon: 'success',
@@ -140,8 +151,6 @@
             timer: 5000,
             timerProgressBar: true
           });
-        } else {
-          alert('Thank you! Your message has been sent successfully.');
         }
       })
       .catch(function (error) {
@@ -153,7 +162,18 @@
           submitBtn.innerHTML = originalBtnHtml;
         }
 
-        // Show SweetAlert Error Alert
+        // Remove any existing alerts
+        const existingAlert = form.querySelector('.form-status-alert');
+        if (existingAlert) existingAlert.remove();
+
+        // Create and insert inline error message
+        const errorAlert = document.createElement('div');
+        errorAlert.className = 'form-status-alert alert alert-danger';
+        errorAlert.style.cssText = 'background: #ffebee; color: #b71c1c; border: 1px solid #ffcdd2; padding: 16px; border-radius: 6px; margin-bottom: 20px; font-weight: 500; font-size: 15px;';
+        errorAlert.innerHTML = '<i class="ri-error-warning-line" style="font-size: 18px; vertical-align: middle; margin-right: 6px;"></i> <strong>Unable to send message:</strong> Something went wrong. Please check your connection or contact us directly at <a href="mailto:Lisanicolenyllc@gmail.com" style="color: #b71c1c; text-decoration: underline;">Lisanicolenyllc@gmail.com</a> or <a href="tel:+18882751633" style="color: #b71c1c; text-decoration: underline;">+1 (888) 275-1633</a>.';
+        form.insertBefore(errorAlert, form.firstChild);
+
+        // Show SweetAlert Error Alert if available
         if (typeof Swal !== 'undefined') {
           Swal.fire({
             icon: 'error',
@@ -161,8 +181,6 @@
             text: (error && error.text) ? error.text : 'Something went wrong while sending your message. Please try again or contact us directly.',
             confirmButtonColor: '#ef4444'
           });
-        } else {
-          alert('Failed to send message. Please try again.');
         }
       });
   }
