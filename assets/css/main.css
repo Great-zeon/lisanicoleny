@@ -1476,3 +1476,62 @@ img {
   max-width: 100%;
   height: auto;
 }
+
+/* ==========================================================================
+   Universal Header Shopping Cart Button & Badge
+   ========================================================================== */
+.header-cart-btn {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  background: #181514 !important;
+  border: 1.5px solid #d4a373 !important;
+  color: #f5deb3 !important;
+  text-decoration: none !important;
+  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  cursor: pointer !important;
+}
+
+.header-cart-btn:hover {
+  background: #d4a373 !important;
+  border-color: #d4a373 !important;
+  color: #111111 !important;
+  transform: translateY(-2px) scale(1.05) !important;
+  box-shadow: 0 6px 18px rgba(212, 163, 115, 0.4) !important;
+}
+
+.header-cart-btn svg {
+  width: 20px !important;
+  height: 20px !important;
+  stroke: #ffffff !important;
+  transition: stroke 0.3s ease !important;
+  display: block !important;
+}
+
+.header-cart-btn:hover svg {
+  stroke: #111111 !important;
+}
+
+.cart-badge-count {
+  position: absolute !important;
+  top: -5px !important;
+  right: -5px !important;
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3) !important;
+  line-height: 1 !important;
+}
