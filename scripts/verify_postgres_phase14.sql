@@ -1,6 +1,6 @@
 -- ============================================================================
 -- LISA NICOLE COMMERCE SYSTEM — PHASE 14 POSTGRESQL VERIFICATION SUITE
--- Target Environment: STAGING ONLY (`ln-commerce-staging`)
+-- Target Environment: STAGING ONLY (`Lisa Prohect` (ref: vvzexdqycxtkjxxorktr))
 -- Usage: Run inside Supabase SQL Editor (Dashboard -> SQL Editor) AFTER applying:
 --        1) 20261127000001_initial_commerce_schema.sql
 --        2) 20261127000002_seed_existing_catalog_and_blog.sql

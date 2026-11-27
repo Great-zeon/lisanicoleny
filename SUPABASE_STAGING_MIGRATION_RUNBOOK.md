@@ -1,6 +1,6 @@
 # SUPABASE STAGING PROJECT & DATABASE MIGRATION RUNBOOK
 **Project:** Lisa Nicole Commerce Management System  
-**Target Staging Project:** `ln-commerce-staging` (Completely isolated from production)  
+**Target Staging Project:** `Lisa Prohect` (ref: vvzexdqycxtkjxxorktr) (Completely isolated from production)  
 **Source Branch:** `staging`  
 **Production Domain (Untouched):** `https://www.lisanicoleny.com`
 
@@ -12,11 +12,11 @@
 
 ---
 
-## 1. Staging Project Creation Guide (`ln-commerce-staging`)
+## 1. Staging Project Creation Guide (`Lisa Prohect` (ref: vvzexdqycxtkjxxorktr))
 
 1. Sign in to the Supabase Dashboard (`https://supabase.com/dashboard`) under the authorized owner organization.
 2. Click **New Project**:
-   * **Name:** `ln-commerce-staging`
+   * **Name:** `Lisa Prohect` (ref: vvzexdqycxtkjxxorktr)
    * **Region:** Select **US East (N. Virginia — `us-east-1`)** to minimize network latency to Netlify serverless functions and Charlotte NC / NYC / Long Island customers.
    * **Database Password:** Generate a strong 24+ character random password stored directly in the owner's password manager (never in repo or chat).
    * **Environment Separation:** Confirm there are zero links or peering connections to any production database. Record only the non-secret 20-character staging project reference `<staging-ref>` from `https://<staging-ref>.supabase.co`.
@@ -35,7 +35,7 @@
 
 ## 2. Authoritative Migration Sequence
 
-Execute migrations strictly in exact lexical timestamp order in the **Staging SQL Editor** (or `supabase db push` linked exclusively to `ln-commerce-staging`):
+Execute migrations strictly in exact lexical timestamp order in the **Staging SQL Editor** (or `supabase db push` linked exclusively to `Lisa Prohect` (ref: vvzexdqycxtkjxxorktr)):
 
 | Step | Migration File | Purpose |
 | :---: | :--- | :--- |
@@ -46,9 +46,9 @@ Execute migrations strictly in exact lexical timestamp order in the **Staging SQ
 
 ## 3. Step-by-Step Staging Execution Runbook (Wait for Phase 14 Approval Before Running)
 
-1. **Create Staging Supabase Project:** Provision `ln-commerce-staging` per Section 1. Record non-secret project ref.
+1. **Create Staging Supabase Project:** Provision `Lisa Prohect` (ref: vvzexdqycxtkjxxorktr) per Section 1. Record non-secret project ref.
 2. **Verify Clean Empty Connection:** Confirm `SELECT current_database(), current_user;` shows staging instance.
-3. **Apply Schema Migration:** Paste and execute `20261127000001_initial_commerce_schema.sql` in `ln-commerce-staging` SQL Editor.
+3. **Apply Schema Migration:** Paste and execute `20261127000001_initial_commerce_schema.sql` in `Lisa Prohect` (ref: vvzexdqycxtkjxxorktr) SQL Editor.
    * *Expected:* Zero errors; confirm `permission denied for schema auth` or `must be owner of table objects` does NOT occur (custom helpers reside in `public`, and `ALTER TABLE storage.objects` is omitted).
 4. **Apply Seed Data Migration:** Paste and execute `20261127000002_seed_existing_catalog_and_blog.sql`.
    * *Expected:* 5 categories, 24 products, 24 variants, 24 inventory rows, 10 blog categories, 10 blog posts inserted idempotently.
@@ -81,7 +81,7 @@ If Lisa cannot access her account or an auth mismatch occurred:
    * In a single audited SQL transaction as `postgres`: update `public.profiles` linking the new verified `auth.users.id` (disabling old staff access) and log an explicit `'owner_manual_recovery'` row in `public.audit_logs`.
 
 ### B. Staging Database Migration Rollback
-If a schema defect appears during initial `ln-commerce-staging` testing before any real usage:
+If a schema defect appears during initial `Lisa Prohect` (ref: vvzexdqycxtkjxxorktr) testing before any real usage:
 * Reset staging cleanly by dropping/recreating the staging project or executing an inverse DDL teardown (`DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users; DROP TRIGGER IF EXISTS on_auth_user_verified ON auth.users;`) and dropping `public` commerce tables in reverse FK dependency order, restoring from pre-migration backup snapshot if seed/test data must be kept.
 
 ---
