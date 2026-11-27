@@ -476,14 +476,18 @@ def test_suite():
     )
     has_fk_and_indexes = (
         "fk_inventory_reservations_order" in schema_sql
+        and "uq_profiles_single_owner" in schema_sql
         and "idx_orders_customer" in schema_sql
         and "idx_inventory_reservations_expiry" in schema_sql
     )
+    seed_sql = open(SEED_PATH, "r", encoding="utf-8").read()
     check(len(storage_policies) >= 7 and has_bucket_limits
           and not re.search(r"ALTER\s+TABLE\s+storage\.objects", non_comment_sql, re.I),
           f"Storage buckets enforce 5MB/MIME limits (no SVG) & {len(storage_policies)} policies cleanly on storage.objects")
     check(has_fk_and_indexes,
-          "Foreign key fk_inventory_reservations_order and RLS performance indexes declared in schema")
+          "Partial unique index uq_profiles_single_owner, FK fk_inventory_reservations_order, and RLS indexes declared")
+    check("staging_synthetic_test_data" in seed_sql and '"production_inventory_approved": false' in seed_sql,
+          "Seed migration explicitly marks 30-unit inventory as staging synthetic test data only")
 
     # Execute SQLite Behavioral Trigger Simulation + Parsed RLS Matrix Assertions
     db, sim_signup, get_role, sim_assign = run_sqlite_trigger_and_role_simulation()
@@ -538,6 +542,20 @@ def test_suite():
     ])
     check(not editor_cust_access and not editor_addr_access,
           "[T5] Content editor has ZERO RLS access to customers or customer_addresses")
+
+    # [Test 5b] Cross-customer ownership isolation on customers, orders, payments, and refunds
+    cust_a_uid = "uid-cust-tamper"
+    cust_b_uid = "uid-cust-other"
+    cross_cust_leak = any([
+        check_rls_access(policies, tbl, "SELECT", "customer", cust_b_uid, cust_a_uid)
+        for tbl in ("public.customers", "public.customer_addresses", "public.orders", "public.order_items", "public.order_addresses", "public.payments", "public.refunds")
+    ])
+    own_cust_ok = all([
+        check_rls_access(policies, tbl, "SELECT", "customer", cust_a_uid, cust_a_uid)
+        for tbl in ("public.customers", "public.orders", "public.payments", "public.refunds")
+    ])
+    check(not cross_cust_leak and own_cust_ok,
+          "[T5b] Cross-customer payments, refunds, & orders denied to other customer JWTs while own-row read allowed")
 
     # [Test 6] Content editor cannot access payment or inventory records (yet CAN manage blog_posts)
     restricted_tables_for_editor = [
@@ -756,6 +774,45 @@ def test_suite():
           and wh_test_in_stg["response"]["statusCode"] == 200,
           "Stripe webhook verifies livemode vs context (rejects livemode mismatch before DB writes; accepts endpoint secret without prefix assumptions)")
 
+    # Verify PayPal webhook SSRF & spoofed cert_url protections in real JSC runtime
+    ssrf_bad_certs = [
+        ("http://api.sandbox.paypal.com/v1/notifications/certs/CERT-1", "non-HTTPS"),
+        ("https://api.sandbox.paypal.com@evil.com/v1/notifications/certs/CERT-1", "userinfo spoof"),
+        ("https://api.sandbox.paypal.com.evil.com/v1/notifications/certs/CERT-1", "suffix spoof"),
+        ("https://untrusted.paypal.com/v1/notifications/certs/CERT-1", "untrusted subdomain"),
+        ("https://api.sandbox.paypal.com:8443/v1/notifications/certs/CERT-1", "unexpected port"),
+        ("https://api.paypal.com/v1/notifications/certs/CERT-1", "cross-env prod host in staging"),
+        ("https://api.sandbox.paypal.com/v1/notifications/certs/../../internal", "path traversal"),
+    ]
+    ssrf_blocked_all = True
+    for bad_cert, desc in ssrf_bad_certs:
+        r_ssrf = run_jsc_function_test("netlify/functions/paypal-webhook.js", {
+            "httpMethod": "POST",
+            "headers": {
+                "paypal-transmission-id": "tid",
+                "paypal-transmission-time": "2026-11-27T00:00:00Z",
+                "paypal-cert-url": bad_cert,
+                "paypal-auth-algo": "SHA256withRSA",
+                "paypal-transmission-sig": "sig"
+            },
+            "body": json.dumps({"id": "WH-SSRF", "event_type": "PAYMENT.CAPTURE.COMPLETED"})
+        }, {
+            "CONTEXT": "branch-deploy",
+            "BRANCH": "staging",
+            "LN_DEPLOY_ENV": "staging",
+            "PAYPAL_ENVIRONMENT": "sandbox",
+            "PAYPAL_CLIENT_ID": "sb_id",
+            "PAYPAL_CLIENT_SECRET": "sb_sec",
+            "PAYPAL_WEBHOOK_ID": "WH_ID_1",
+            "SUPABASE_URL": "https://stagingproj123.supabase.co",
+            "SUPABASE_SERVICE_ROLE_KEY": "srv_fake",
+        })
+        if r_ssrf["response"]["statusCode"] != 400 or len(r_ssrf["externalCalls"]) != 0:
+            ssrf_blocked_all = False
+    pp_src = open(os.path.join(ROOT, "netlify/functions/paypal-webhook.js"), "r", encoding="utf-8").read()
+    check(ssrf_blocked_all and "redirect: 'manual'" in pp_src,
+          "PayPal webhook blocks non-HTTPS, userinfo/suffix spoofs, bad subdomains, ports, path traversal, cross-env certs & redirects")
+
     # Verify PayPal webhook rejects missing transmission headers & live href links in staging
     pp_missing_hdrs = run_jsc_function_test("netlify/functions/paypal-webhook.js", {
         "httpMethod": "POST",
@@ -777,7 +834,7 @@ def test_suite():
         "headers": {
             "paypal-transmission-id": "tid",
             "paypal-transmission-time": "2026-11-27T00:00:00Z",
-            "paypal-cert-url": "https://api.sandbox.paypal.com/cert.pem",
+            "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-SANDBOX-1",
             "paypal-auth-algo": "SHA256withRSA",
             "paypal-transmission-sig": "sig"
         },

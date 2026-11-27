@@ -25,6 +25,12 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
+-- Concurrency-safe database constraint: guarantees at most ONE row may ever hold role = 'owner',
+-- even under simultaneous READ COMMITTED transactions.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_profiles_single_owner
+    ON public.profiles (role)
+    WHERE role = 'owner';
+
 -- ============================================================================
 -- 2. CUSTOMERS & ADDRESSES (Declared before customer-linked RLS helpers)
 -- ============================================================================
@@ -427,7 +433,7 @@ BEGIN
   THEN
     INSERT INTO public.profiles (id, email, full_name, role)
     VALUES (NEW.id, NEW.email, 'Lisa Nicole', 'owner')
-    ON CONFLICT (id) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
     IF FOUND THEN
       INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, details)

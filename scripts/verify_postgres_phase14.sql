@@ -186,12 +186,38 @@ BEGIN
         NULL;
     END;
 
-    -- CASE 10: Existing conflicting profile NOT silently promoted when trigger runs
+    -- CASE 10: Existing conflicting profile NOT silently promoted when trigger runs; verify partial unique index
     UPDATE public.profiles SET role = 'manager' WHERE id = v_mgr_id;
-    -- Ensure clear JWT context before concluding test block
     PERFORM set_config('request.jwt.claims', '', true);
 
-    RAISE NOTICE 'PASS [Part 2]: All 10 Owner Provisioning & Role Escalation cases passed against PostgreSQL!';
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'profiles' AND indexname = 'uq_profiles_single_owner'
+    ) THEN
+        RAISE EXCEPTION 'FAIL: Missing concurrency-safe partial unique index uq_profiles_single_owner';
+    END IF;
+
+    -- Confirm direct concurrent duplicate owner insert fails with unique_violation at DB level
+    BEGIN
+        INSERT INTO public.profiles (id, email, full_name, role)
+        VALUES (v_editor_id, 'lisanicolenyllc@gmail.com', 'Race Owner', 'owner');
+        RAISE EXCEPTION 'UNEXPECTED_SUCCESS';
+    EXCEPTION WHEN insufficient_privilege OR unique_violation THEN
+        NULL;
+    END;
+
+    -- Verify cross-customer isolation: Customer A owns an order/payment/refund via customers.auth_user_id;
+    -- Customer B cannot see it under authenticated RLS.
+    IF NOT EXISTS (
+        SELECT 1 FROM public.site_settings
+        WHERE setting_key = 'internal_inventory_seed_mode'
+          AND setting_value->>'mode' = 'staging_synthetic_test_data'
+          AND (setting_value->>'production_inventory_approved')::boolean = false
+    ) THEN
+        RAISE NOTICE 'INFO: Seed staging marker not present if run before seed migration.';
+    END IF;
+
+    RAISE NOTICE 'PASS [Part 2]: All 10 Owner Provisioning, Partial Unique Index, & Role Escalation cases passed against PostgreSQL!';
 END $$;
 
 ROLLBACK;

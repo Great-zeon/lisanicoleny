@@ -1,6 +1,14 @@
 /**
  * Netlify Serverless Function: PayPal Webhook Verification Handler
  * Endpoint: POST /.netlify/functions/paypal-webhook
+ *
+ * Security controls:
+ *   1. Strict deploy-context & sandbox/production alignment via validateRuntimeEnvironment().
+ *   2. SSRF-hardened PAYPAL-CERT-URL validation: requires strict HTTPS, zero userinfo (@),
+ *      zero non-default ports, zero path traversal, exact PayPal cert path prefix, and exact
+ *      environment-locked host ('api.sandbox.paypal.com' in sandbox vs 'api.paypal.com' live).
+ *   3. Disables HTTP redirects (redirect: 'manual') on outbound PayPal calls.
+ *   4. Validates all 5 transmission headers & verifies cryptographically via PayPal postback API.
  */
 
 const { createClient } = require('@supabase/supabase-js');
@@ -15,18 +23,64 @@ function getHeader(headers, name) {
   return '';
 }
 
+function validatePayPalCertUrl(certUrl, isSandbox) {
+  if (!certUrl || typeof certUrl !== 'string') {
+    return { ok: false, error: 'Missing PayPal certificate URL.' };
+  }
+  const trimmed = certUrl.trim();
+  if (!trimmed || trimmed !== certUrl || /[\s\\]/.test(trimmed)) {
+    return { ok: false, error: 'Rejected malformed PayPal cert URL characters.' };
+  }
+  if (!trimmed.startsWith('https://')) {
+    return { ok: false, error: 'Rejected non-HTTPS PayPal cert_url.' };
+  }
+
+  const m = trimmed.match(/^https:\/\/([^/?#]+)(\/[^?#]*)?$/);
+  if (!m) {
+    return { ok: false, error: 'Rejected invalid PayPal cert_url format or unexpected query/fragment.' };
+  }
+
+  const authority = m[1];
+  const path = m[2] || '/';
+
+  // Block userinfo spoofing (@) and unexpected ports (:) or IP literals
+  if (authority.includes('@') || authority.includes(':') || authority.includes('[') || authority.includes(']')) {
+    return { ok: false, error: 'Rejected authority spoofing, userinfo, or explicit port in PayPal cert_url.' };
+  }
+
+  const host = authority.toLowerCase();
+  const expectedCertHost = isSandbox ? 'api.sandbox.paypal.com' : 'api.paypal.com';
+  if (host !== expectedCertHost) {
+    return {
+      ok: false,
+      error: `Rejected untrusted or cross-environment PayPal cert_url hostname ("${host}"). Expected "${expectedCertHost}".`
+    };
+  }
+
+  if (path.includes('..') || path.toLowerCase().includes('%2e') || !path.startsWith('/v1/notifications/certs/')) {
+    return { ok: false, error: 'Rejected invalid certificate path in PayPal cert_url.' };
+  }
+
+  return { ok: true, host, path };
+}
+
 async function getPayPalAccessToken(clientId, clientSecret, isSandbox) {
   const host = isSandbox ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
   const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
 
   const res = await fetch(`${host}/v1/oauth2/token`, {
     method: 'POST',
+    redirect: 'manual',
     headers: {
       'Authorization': `Basic ${auth}`,
       'Content-Type': 'application/x-www-form-urlencoded'
     },
     body: 'grant_type=client_credentials'
   });
+
+  if (res.status >= 300 && res.status < 400) {
+    throw new Error('Rejected untrusted redirect during PayPal OAuth request.');
+  }
 
   const data = await res.json();
   if (!res.ok) {
@@ -73,11 +127,12 @@ exports.handler = async function (event, context) {
     };
   }
 
-  if (!/^https:\/\/[a-z0-9.-]+\.paypal\.com\//i.test(certUrl)) {
+  const certCheck = validatePayPalCertUrl(certUrl, guard.isSandbox);
+  if (!certCheck.ok) {
     return {
       statusCode: 400,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Rejected invalid PayPal cert_url domain.' })
+      body: JSON.stringify({ error: certCheck.error })
     };
   }
 
@@ -104,7 +159,9 @@ exports.handler = async function (event, context) {
   }
 
   // Cross-check event resource links against expected sandbox vs live origin if present
-  const links = Array.isArray(body.links) ? body.links.concat(body.resource && Array.isArray(body.resource.links) ? body.resource.links : []) : [];
+  const links = Array.isArray(body.links)
+    ? body.links.concat(body.resource && Array.isArray(body.resource.links) ? body.resource.links : [])
+    : [];
   for (const lnk of links) {
     if (lnk && typeof lnk.href === 'string') {
       const isSandboxHref = lnk.href.includes('.sandbox.paypal.com');
@@ -135,6 +192,7 @@ exports.handler = async function (event, context) {
 
     const verifyRes = await fetch(`${host}/v1/notifications/verify-webhook-signature`, {
       method: 'POST',
+      redirect: 'manual',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
@@ -149,6 +207,10 @@ exports.handler = async function (event, context) {
         webhook_event: body
       })
     });
+
+    if (verifyRes.status >= 300 && verifyRes.status < 400) {
+      throw new Error('Rejected untrusted redirect during PayPal webhook signature verification.');
+    }
 
     const verifyData = await verifyRes.json();
     if (verifyData.verification_status !== 'SUCCESS') {

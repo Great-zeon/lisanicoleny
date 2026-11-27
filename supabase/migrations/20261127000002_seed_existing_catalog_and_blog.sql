@@ -1,7 +1,22 @@
 -- ============================================================================
--- LISA NICOLE COMMERCE MANAGEMENT SYSTEM - SEED MIGRATION
+-- LISA NICOLE COMMERCE MANAGEMENT SYSTEM - STAGING SEED MIGRATION
 -- Migration: 20261127000002_seed_existing_catalog_and_blog.sql
+--
+-- WARNING: SYNTHETIC STAGING INVENTORY ONLY
+-- The default quantity of 30 units per variant below is strictly staging test data.
+-- DO NOT treat 30 units/variant as actual production warehouse inventory.
+-- Production stock levels must be reconciled with Lisa Nicole before launch.
 -- ============================================================================
+
+-- Mark this database instance explicitly as seeded with synthetic staging inventory
+INSERT INTO public.site_settings (setting_key, setting_value)
+VALUES (
+  'internal_inventory_seed_mode',
+  '{"mode": "staging_synthetic_test_data", "default_variant_qty": 30, "production_inventory_approved": false, "requires_owner_reconciliation": true}'::jsonb
+)
+ON CONFLICT (setting_key) DO UPDATE
+SET setting_value = EXCLUDED.setting_value,
+    updated_at = now();
 
 -- 1. Insert Categories
 INSERT INTO public.categories (id, name, slug, description, sort_order) VALUES
