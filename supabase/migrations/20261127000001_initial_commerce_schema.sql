@@ -21,8 +21,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     email TEXT UNIQUE NOT NULL,
     full_name TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('owner', 'manager', 'content_editor')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now()),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 -- ============================================================================
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS public.customers (
     order_count INT NOT NULL DEFAULT 0,
     last_order_at TIMESTAMPTZ,
     notes TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.customer_addresses (
@@ -149,7 +149,7 @@ CREATE TABLE IF NOT EXISTS public.categories (
     slug TEXT UNIQUE NOT NULL,
     description TEXT,
     sort_order INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.products (
@@ -166,8 +166,8 @@ CREATE TABLE IF NOT EXISTS public.products (
     is_new_arrival BOOLEAN NOT NULL DEFAULT false,
     seo_title TEXT,
     seo_description TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now()),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.product_images (
@@ -177,7 +177,7 @@ CREATE TABLE IF NOT EXISTS public.product_images (
     public_url TEXT NOT NULL,
     alt_text TEXT,
     position INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 -- ============================================================================
@@ -192,7 +192,7 @@ CREATE TABLE IF NOT EXISTS public.product_variants (
     price_override_cents INT,
     image_url TEXT,
     sort_order INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.inventory (
@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS public.inventory (
     quantity INT NOT NULL DEFAULT 0 CHECK (quantity >= 0),
     reserved_quantity INT NOT NULL DEFAULT 0 CHECK (reserved_quantity >= 0),
     low_stock_threshold INT NOT NULL DEFAULT 5,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.inventory_reservations (
@@ -211,7 +211,7 @@ CREATE TABLE IF NOT EXISTS public.inventory_reservations (
     quantity INT NOT NULL CHECK (quantity > 0),
     expires_at TIMESTAMPTZ NOT NULL,
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed', 'expired', 'released')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.inventory_movements (
@@ -220,7 +220,7 @@ CREATE TABLE IF NOT EXISTS public.inventory_movements (
     movement_type TEXT NOT NULL CHECK (movement_type IN ('restock', 'sale', 'reservation', 'release', 'adjustment', 'refund_restock')),
     quantity_delta INT NOT NULL,
     reason TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 -- ============================================================================
@@ -243,8 +243,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
     carrier TEXT,
     internal_notes TEXT,
     is_test_order BOOLEAN NOT NULL DEFAULT false,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now()),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.order_items (
@@ -259,6 +259,13 @@ CREATE TABLE IF NOT EXISTS public.order_items (
     total_cents INT NOT NULL,
     image_url_snapshot TEXT
 );
+
+-- Link inventory_reservations.order_id to public.orders now that orders is declared
+ALTER TABLE public.inventory_reservations
+    DROP CONSTRAINT IF EXISTS fk_inventory_reservations_order;
+ALTER TABLE public.inventory_reservations
+    ADD CONSTRAINT fk_inventory_reservations_order
+    FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
 
 CREATE TABLE IF NOT EXISTS public.order_addresses (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -280,7 +287,7 @@ CREATE TABLE IF NOT EXISTS public.order_status_history (
     new_fulfilment_status TEXT,
     changed_by TEXT NOT NULL DEFAULT 'system',
     notes TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 -- ============================================================================
@@ -295,7 +302,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
     amount_cents INT NOT NULL,
     currency TEXT NOT NULL DEFAULT 'USD',
     status TEXT NOT NULL CHECK (status IN ('requires_payment', 'succeeded', 'failed', 'refunded', 'awaiting_manual_verification')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.payment_attempts (
@@ -304,7 +311,7 @@ CREATE TABLE IF NOT EXISTS public.payment_attempts (
     provider_attempt_id TEXT,
     status TEXT NOT NULL,
     error_message TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.payment_events (
@@ -314,7 +321,7 @@ CREATE TABLE IF NOT EXISTS public.payment_events (
     event_type TEXT NOT NULL,
     payload JSONB NOT NULL,
     processed_status TEXT NOT NULL DEFAULT 'processed',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now()),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now(),
     CONSTRAINT uq_payment_event UNIQUE (provider, event_id)
 );
 
@@ -326,7 +333,7 @@ CREATE TABLE IF NOT EXISTS public.refunds (
     provider_refund_id TEXT,
     reason TEXT,
     status TEXT NOT NULL DEFAULT 'succeeded',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 -- ============================================================================
@@ -349,9 +356,9 @@ CREATE TABLE IF NOT EXISTS public.blog_posts (
     status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published', 'archived')),
     seo_title TEXT,
     seo_description TEXT,
-    published_at TIMESTAMPTZ DEFAULT pg_catalog.timezone('utc', pg_catalog.now()),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now()),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    published_at TIMESTAMPTZ DEFAULT pg_catalog.now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.blog_post_categories (
@@ -366,7 +373,7 @@ CREATE TABLE IF NOT EXISTS public.blog_post_categories (
 CREATE TABLE IF NOT EXISTS public.site_settings (
     setting_key TEXT PRIMARY KEY,
     setting_value JSONB NOT NULL,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.notifications (
@@ -376,7 +383,7 @@ CREATE TABLE IF NOT EXISTS public.notifications (
     message TEXT NOT NULL,
     related_entity_id UUID,
     is_read BOOLEAN NOT NULL DEFAULT false,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE TABLE IF NOT EXISTS public.email_outbox (
@@ -388,7 +395,7 @@ CREATE TABLE IF NOT EXISTS public.email_outbox (
     delivery_status TEXT NOT NULL DEFAULT 'pending' CHECK (delivery_status IN ('pending', 'delivered', 'failed')),
     retry_count INT NOT NULL DEFAULT 0,
     error_message TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now()),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now(),
     sent_at TIMESTAMPTZ
 );
 
@@ -399,7 +406,7 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
     entity_type TEXT NOT NULL,
     entity_id TEXT,
     details JSONB,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.timezone('utc', pg_catalog.now())
+    created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.now()
 );
 
 -- ============================================================================
@@ -486,7 +493,7 @@ BEGIN
   END IF;
 
   IF TG_OP = 'UPDATE' THEN
-    NEW.updated_at := pg_catalog.timezone('utc', pg_catalog.now());
+    NEW.updated_at := pg_catalog.now();
   END IF;
 
   RETURN NEW;
@@ -556,7 +563,7 @@ BEGIN
     ON CONFLICT (id) DO UPDATE
     SET role = EXCLUDED.role,
         full_name = COALESCE(NULLIF(pg_catalog.btrim(p_full_name), ''), public.profiles.full_name),
-        updated_at = pg_catalog.timezone('utc', pg_catalog.now());
+        updated_at = pg_catalog.now();
 
     -- 6. Write immutable audit record
     INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, details)
@@ -659,14 +666,14 @@ BEGIN
         RETURN FALSE;
     END IF;
 
-    v_expires_at := pg_catalog.timezone('utc', pg_catalog.now()) + (p_ttl_minutes || ' minutes')::INTERVAL;
+    v_expires_at := pg_catalog.now() + (p_ttl_minutes || ' minutes')::INTERVAL;
 
     INSERT INTO public.inventory_reservations (order_id, variant_id, quantity, expires_at, status)
     VALUES (p_order_id, p_variant_id, p_quantity, v_expires_at, 'active');
 
     UPDATE public.inventory
     SET reserved_quantity = reserved_quantity + p_quantity,
-        updated_at = pg_catalog.timezone('utc', pg_catalog.now())
+        updated_at = pg_catalog.now()
     WHERE variant_id = p_variant_id;
 
     INSERT INTO public.inventory_movements (variant_id, movement_type, quantity_delta, reason)
@@ -693,7 +700,7 @@ BEGIN
             UPDATE public.inventory
             SET quantity = GREATEST(0, quantity - r.quantity),
                 reserved_quantity = GREATEST(0, reserved_quantity - r.quantity),
-                updated_at = pg_catalog.timezone('utc', pg_catalog.now())
+                updated_at = pg_catalog.now()
             WHERE variant_id = r.variant_id;
 
             INSERT INTO public.inventory_movements (variant_id, movement_type, quantity_delta, reason)
@@ -717,7 +724,7 @@ BEGIN
             IF v_avail >= r.quantity THEN
                 UPDATE public.inventory
                 SET quantity = quantity - r.quantity,
-                    updated_at = pg_catalog.timezone('utc', pg_catalog.now())
+                    updated_at = pg_catalog.now()
                 WHERE variant_id = r.variant_id;
 
                 INSERT INTO public.inventory_movements (variant_id, movement_type, quantity_delta, reason)
@@ -764,13 +771,13 @@ BEGIN
     FOR r IN (
         SELECT id, variant_id, quantity
         FROM public.inventory_reservations
-        WHERE status = 'active' AND expires_at < pg_catalog.timezone('utc', pg_catalog.now())
+        WHERE status = 'active' AND expires_at < pg_catalog.now()
     ) LOOP
         PERFORM 1 FROM public.inventory WHERE variant_id = r.variant_id FOR UPDATE;
 
         UPDATE public.inventory
         SET reserved_quantity = GREATEST(0, reserved_quantity - r.quantity),
-            updated_at = pg_catalog.timezone('utc', pg_catalog.now())
+            updated_at = pg_catalog.now()
         WHERE variant_id = r.variant_id;
 
         UPDATE public.inventory_reservations
@@ -1123,14 +1130,39 @@ CREATE POLICY "Owner only views audit logs"
   USING (public.is_owner());
 
 -- ============================================================================
--- 13. SUPABASE STORAGE BUCKETS & OBJECT RLS POLICIES
+-- 13. INDEXES FOR REFERENTIAL INTEGRITY PERFORMANCE & RLS SUBQUERY SPEED
+-- ============================================================================
+CREATE INDEX IF NOT EXISTS idx_products_category_status ON public.products(category_id, status);
+CREATE INDEX IF NOT EXISTS idx_product_images_product ON public.product_images(product_id, position);
+CREATE INDEX IF NOT EXISTS idx_product_variants_product ON public.product_variants(product_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_inventory_reservations_order ON public.inventory_reservations(order_id);
+CREATE INDEX IF NOT EXISTS idx_inventory_reservations_expiry ON public.inventory_reservations(status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_inventory_movements_variant ON public.inventory_movements(variant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_customers_auth_user ON public.customers(auth_user_id);
+CREATE INDEX IF NOT EXISTS idx_customer_addresses_customer ON public.customer_addresses(customer_id);
+CREATE INDEX IF NOT EXISTS idx_orders_customer ON public.orders(customer_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON public.orders(payment_status, fulfilment_status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON public.order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_payments_order ON public.payments(order_id);
+CREATE INDEX IF NOT EXISTS idx_payment_attempts_payment ON public.payment_attempts(payment_id);
+CREATE INDEX IF NOT EXISTS idx_refunds_order ON public.refunds(order_id);
+CREATE INDEX IF NOT EXISTS idx_blog_posts_status_pub ON public.blog_posts(status, published_at DESC);
+CREATE INDEX IF NOT EXISTS idx_email_outbox_pending ON public.email_outbox(delivery_status, retry_count, created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON public.audit_logs(actor_id, created_at DESC);
+
+-- ============================================================================
+-- 14. SUPABASE STORAGE BUCKETS & OBJECT RLS POLICIES
 -- Note: Supabase enables RLS on storage.objects by default and restricts
 -- DDL table alterations to supabase_storage_admin; only policies are added here.
 -- ============================================================================
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('product-media', 'product-media', true),
-       ('blog-media', 'blog-media', true)
-ON CONFLICT (id) DO NOTHING;
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES
+  ('product-media', 'product-media', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif']),
+  ('blog-media', 'blog-media', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
+ON CONFLICT (id) DO UPDATE
+SET public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 CREATE POLICY "Public read access to product and blog media"
   ON storage.objects FOR SELECT TO anon, authenticated

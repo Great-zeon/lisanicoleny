@@ -252,6 +252,7 @@ def run_jsc_function_test(fn_rel_path, event_obj, env_overrides):
     const EVENT = {json.dumps(event_obj)};
     let externalCalls = [];
 
+    globalThis.console = {{ log: () => {{}}, warn: () => {{}}, error: () => {{}} }};
     globalThis.process = {{ env: Object.assign({{}}, ENV) }};
     globalThis.Buffer = {{
       from: (str) => ({{ toString: (enc) => 'b64:' + str }})
@@ -467,8 +468,22 @@ def test_suite():
     check(len(missing_rls) == 0, f"All 25 public tables enable RLS (missing: {missing_rls})")
     storage_policies = [p for p in policies if p["table"] == "storage.objects"]
     non_comment_sql = "\n".join(l for l in schema_sql.splitlines() if not l.lstrip().startswith("--"))
-    check(len(storage_policies) >= 7 and not re.search(r"ALTER\s+TABLE\s+storage\.objects", non_comment_sql, re.I),
-          f"Storage RLS policies ({len(storage_policies)}) declared cleanly on storage.objects")
+    has_bucket_limits = (
+        "file_size_limit" in schema_sql
+        and "allowed_mime_types" in schema_sql
+        and "image/webp" in schema_sql
+        and "image/svg+xml" not in schema_sql
+    )
+    has_fk_and_indexes = (
+        "fk_inventory_reservations_order" in schema_sql
+        and "idx_orders_customer" in schema_sql
+        and "idx_inventory_reservations_expiry" in schema_sql
+    )
+    check(len(storage_policies) >= 7 and has_bucket_limits
+          and not re.search(r"ALTER\s+TABLE\s+storage\.objects", non_comment_sql, re.I),
+          f"Storage buckets enforce 5MB/MIME limits (no SVG) & {len(storage_policies)} policies cleanly on storage.objects")
+    check(has_fk_and_indexes,
+          "Foreign key fk_inventory_reservations_order and RLS performance indexes declared in schema")
 
     # Execute SQLite Behavioral Trigger Simulation + Parsed RLS Matrix Assertions
     db, sim_signup, get_role, sim_assign = run_sqlite_trigger_and_role_simulation()
@@ -692,6 +707,102 @@ def test_suite():
           and body_stg.get("resolvedEnv") == "staging",
           "Positive staging build-context Stripe checkout executes sandbox path & marks TEST- order")
 
+    # Verify Stripe webhook rejects mismatched livemode (test event -> prod, live event -> staging)
+    # without relying on invented whsec_live_/whsec_test_ secret prefixes
+    wh_test_in_prod = run_jsc_function_test("netlify/functions/stripe-webhook.js", {
+        "httpMethod": "POST",
+        "headers": {"stripe-signature": "t=1,v1=validmock"},
+        "body": json.dumps({"id": "evt_test_1", "type": "checkout.session.completed", "livemode": False, "data": {"object": {"metadata": {"order_number": "LISA-1"}}}})
+    }, {
+        "CONTEXT": "production",
+        "BRANCH": "main",
+        "LN_DEPLOY_ENV": "production",
+        "STRIPE_SECRET_KEY": "sk_live_FAKEKEY",
+        "STRIPE_WEBHOOK_SECRET": "whsec_endpoint_secret_alpha",
+        "SUPABASE_URL": "https://prodproj123.supabase.co",
+        "SUPABASE_SERVICE_ROLE_KEY": "srv_fake",
+    })
+    wh_live_in_stg = run_jsc_function_test("netlify/functions/stripe-webhook.js", {
+        "httpMethod": "POST",
+        "headers": {"stripe-signature": "t=1,v1=validmock"},
+        "body": json.dumps({"id": "evt_live_1", "type": "checkout.session.completed", "livemode": True, "data": {"object": {"metadata": {"order_number": "TEST-1"}}}})
+    }, {
+        "CONTEXT": "branch-deploy",
+        "BRANCH": "staging",
+        "LN_DEPLOY_ENV": "staging",
+        "STRIPE_SECRET_KEY": "sk_test_FAKEKEY",
+        "STRIPE_WEBHOOK_SECRET": "whsec_endpoint_secret_beta",
+        "SUPABASE_URL": "https://stagingproj123.supabase.co",
+        "SUPABASE_SERVICE_ROLE_KEY": "srv_fake",
+    })
+    wh_test_in_stg = run_jsc_function_test("netlify/functions/stripe-webhook.js", {
+        "httpMethod": "POST",
+        "headers": {"stripe-signature": "t=1,v1=validmock"},
+        "body": json.dumps({"id": "evt_test_2", "type": "checkout.session.completed", "livemode": False, "data": {"object": {"metadata": {"order_number": "TEST-2"}}}})
+    }, {
+        "CONTEXT": "branch-deploy",
+        "BRANCH": "staging",
+        "LN_DEPLOY_ENV": "staging",
+        "STRIPE_SECRET_KEY": "sk_test_FAKEKEY",
+        "STRIPE_WEBHOOK_SECRET": "whsec_endpoint_secret_beta",
+        "SUPABASE_URL": "https://stagingproj123.supabase.co",
+        "SUPABASE_SERVICE_ROLE_KEY": "srv_fake",
+    })
+    # Supabase should NOT be initialized when livemode check fails!
+    supa_inits_mismatch = [c for c in wh_test_in_prod["externalCalls"] + wh_live_in_stg["externalCalls"] if c["kind"] == "supabase_init"]
+    check(wh_test_in_prod["response"]["statusCode"] == 400
+          and wh_live_in_stg["response"]["statusCode"] == 400
+          and len(supa_inits_mismatch) == 0
+          and wh_test_in_stg["response"]["statusCode"] == 200,
+          "Stripe webhook verifies livemode vs context (rejects livemode mismatch before DB writes; accepts endpoint secret without prefix assumptions)")
+
+    # Verify PayPal webhook rejects missing transmission headers & live href links in staging
+    pp_missing_hdrs = run_jsc_function_test("netlify/functions/paypal-webhook.js", {
+        "httpMethod": "POST",
+        "headers": {},
+        "body": json.dumps({"id": "WH-1", "event_type": "PAYMENT.CAPTURE.COMPLETED"})
+    }, {
+        "CONTEXT": "branch-deploy",
+        "BRANCH": "staging",
+        "LN_DEPLOY_ENV": "staging",
+        "PAYPAL_ENVIRONMENT": "sandbox",
+        "PAYPAL_CLIENT_ID": "sb_id",
+        "PAYPAL_CLIENT_SECRET": "sb_sec",
+        "PAYPAL_WEBHOOK_ID": "WH_ID_1",
+        "SUPABASE_URL": "https://stagingproj123.supabase.co",
+        "SUPABASE_SERVICE_ROLE_KEY": "srv_fake",
+    })
+    pp_live_href_in_stg = run_jsc_function_test("netlify/functions/paypal-webhook.js", {
+        "httpMethod": "POST",
+        "headers": {
+            "paypal-transmission-id": "tid",
+            "paypal-transmission-time": "2026-11-27T00:00:00Z",
+            "paypal-cert-url": "https://api.sandbox.paypal.com/cert.pem",
+            "paypal-auth-algo": "SHA256withRSA",
+            "paypal-transmission-sig": "sig"
+        },
+        "body": json.dumps({
+            "id": "WH-2",
+            "event_type": "PAYMENT.CAPTURE.COMPLETED",
+            "links": [{"href": "https://api-m.paypal.com/v1/notifications/webhooks-events/WH-2"}]
+        })
+    }, {
+        "CONTEXT": "branch-deploy",
+        "BRANCH": "staging",
+        "LN_DEPLOY_ENV": "staging",
+        "PAYPAL_ENVIRONMENT": "sandbox",
+        "PAYPAL_CLIENT_ID": "sb_id",
+        "PAYPAL_CLIENT_SECRET": "sb_sec",
+        "PAYPAL_WEBHOOK_ID": "WH_ID_1",
+        "SUPABASE_URL": "https://stagingproj123.supabase.co",
+        "SUPABASE_SERVICE_ROLE_KEY": "srv_fake",
+    })
+    check(pp_missing_hdrs["response"]["statusCode"] == 400
+          and pp_live_href_in_stg["response"]["statusCode"] == 400
+          and len(pp_missing_hdrs["externalCalls"]) == 0
+          and len(pp_live_href_in_stg["externalCalls"]) == 0,
+          "PayPal webhook rejects missing transmission headers & live links in staging before external calls")
+
     # Verify send-transactional-email rejects unauthenticated caller with 401
     res_email_unauth = run_jsc_function_test("netlify/functions/send-transactional-email.js", {"httpMethod": "POST", "headers": {}, "body": "{}"}, {
         "CONTEXT": "branch-deploy",
@@ -699,10 +810,16 @@ def test_suite():
         "LN_DEPLOY_ENV": "staging",
         "SUPABASE_URL": "https://stagingproj123.supabase.co",
         "SUPABASE_SERVICE_ROLE_KEY": "srv_fake",
-        "RESEND_API_KEY": "re_test_1234567890abcdef",
+        "RESEND_API_KEY": "resend_staging_api_credential_placeholder",
     })
     check(res_email_unauth["response"]["statusCode"] == 401,
-          "Transactional email worker rejects unauthenticated HTTP callers (401 Unauthorized)")
+          "Transactional email worker rejects unauthenticated HTTP callers (401 Unauthorized) without inventing key prefixes")
+
+    # Verify Phase 14 runbook and SQL/PostgREST verification artifacts exist cleanly
+    check(os.path.isfile(os.path.join(ROOT, "SUPABASE_STAGING_MIGRATION_RUNBOOK.md"))
+          and os.path.isfile(os.path.join(ROOT, "scripts/verify_postgres_phase14.sql"))
+          and os.path.isfile(os.path.join(ROOT, "scripts/verify_postgrest_rls.py")),
+          "Phase 14 Supabase migration runbook, PostgreSQL SQL test script, and PostgREST HTTP verifier exist")
 
     # ------------------------------------------------------------------
     # PART C: CONTROLLED BUILD, ALLOWLIST, PUBLIC CONFIG & SEO (Items 14 - 17)

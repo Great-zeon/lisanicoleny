@@ -6,6 +6,15 @@
 const { createClient } = require('@supabase/supabase-js');
 const { validateRuntimeEnvironment } = require('./_shared/context-guard');
 
+function getHeader(headers, name) {
+  if (!headers) return '';
+  const target = name.toLowerCase();
+  for (const k of Object.keys(headers)) {
+    if (k.toLowerCase() === target) return headers[k];
+  }
+  return '';
+}
+
 async function getPayPalAccessToken(clientId, clientSecret, isSandbox) {
   const host = isSandbox ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
   const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
@@ -49,7 +58,73 @@ exports.handler = async function (event, context) {
     };
   }
 
-  const body = JSON.parse(event.body || '{}');
+  // Validate required PayPal transmission headers before external verify call
+  const transmissionId = getHeader(event.headers, 'paypal-transmission-id');
+  const transmissionTime = getHeader(event.headers, 'paypal-transmission-time');
+  const certUrl = getHeader(event.headers, 'paypal-cert-url');
+  const authAlgo = getHeader(event.headers, 'paypal-auth-algo');
+  const transmissionSig = getHeader(event.headers, 'paypal-transmission-sig');
+
+  if (!transmissionId || !transmissionTime || !certUrl || !authAlgo || !transmissionSig) {
+    return {
+      statusCode: 400,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Missing required PayPal webhook transmission verification headers.' })
+    };
+  }
+
+  if (!/^https:\/\/[a-z0-9.-]+\.paypal\.com\//i.test(certUrl)) {
+    return {
+      statusCode: 400,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Rejected invalid PayPal cert_url domain.' })
+    };
+  }
+
+  let body;
+  try {
+    const rawBody = event.isBase64Encoded
+      ? Buffer.from(event.body || '', 'base64').toString('utf8')
+      : (event.body || '');
+    body = JSON.parse(rawBody || '{}');
+  } catch (e) {
+    return {
+      statusCode: 400,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Invalid JSON payload in PayPal webhook.' })
+    };
+  }
+
+  if (!body.id || !body.event_type) {
+    return {
+      statusCode: 400,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'PayPal webhook payload missing id or event_type.' })
+    };
+  }
+
+  // Cross-check event resource links against expected sandbox vs live origin if present
+  const links = Array.isArray(body.links) ? body.links.concat(body.resource && Array.isArray(body.resource.links) ? body.resource.links : []) : [];
+  for (const lnk of links) {
+    if (lnk && typeof lnk.href === 'string') {
+      const isSandboxHref = lnk.href.includes('.sandbox.paypal.com');
+      const isLiveHref = /^https:\/\/api(?:-m)?\.paypal\.com\//i.test(lnk.href);
+      if (guard.isSandbox && isLiveHref) {
+        return {
+          statusCode: 400,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ error: 'Environment Mismatch: Production PayPal webhook event rejected in staging sandbox context.' })
+        };
+      }
+      if (!guard.isSandbox && isSandboxHref) {
+        return {
+          statusCode: 400,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ error: 'Environment Mismatch: Sandbox PayPal webhook event rejected in production context.' })
+        };
+      }
+    }
+  }
 
   try {
     const { token, host } = await getPayPalAccessToken(
@@ -65,11 +140,11 @@ exports.handler = async function (event, context) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        transmission_id: event.headers['paypal-transmission-id'],
-        transmission_time: event.headers['paypal-transmission-time'],
-        cert_url: event.headers['paypal-cert-url'],
-        auth_algo: event.headers['paypal-auth-algo'],
-        transmission_sig: event.headers['paypal-transmission-sig'],
+        transmission_id: transmissionId,
+        transmission_time: transmissionTime,
+        cert_url: certUrl,
+        auth_algo: authAlgo,
+        transmission_sig: transmissionSig,
         webhook_id: process.env.PAYPAL_WEBHOOK_ID,
         webhook_event: body
       })

@@ -1,10 +1,26 @@
 /**
  * Netlify Serverless Function: Stripe Signed Webhook Handler
  * Endpoint: POST /.netlify/functions/stripe-webhook
+ *
+ * Security validation layers:
+ *   1. Validate deploy context & Stripe secret key alignment (guard.isProduction).
+ *   2. Require endpoint-specific STRIPE_WEBHOOK_SECRET (no prefix assumption).
+ *   3. Cryptographically verify signature against exact raw request body bytes.
+ *   4. Enforce verified stripeEvent.livemode === guard.isProduction so test-mode
+ *      events never touch production and live-mode events never touch staging.
  */
 
 const { createClient } = require('@supabase/supabase-js');
 const { validateRuntimeEnvironment } = require('./_shared/context-guard');
+
+function getHeader(headers, name) {
+  if (!headers) return '';
+  const target = name.toLowerCase();
+  for (const k of Object.keys(headers)) {
+    if (k.toLowerCase() === target) return headers[k];
+  }
+  return '';
+}
 
 exports.handler = async function (event, context) {
   if (event.httpMethod !== 'POST') {
@@ -31,7 +47,7 @@ exports.handler = async function (event, context) {
 
   const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  const sig = event.headers && (event.headers['stripe-signature'] || event.headers['Stripe-Signature']);
+  const sig = getHeader(event.headers, 'stripe-signature');
 
   if (!sig) {
     return {
@@ -41,9 +57,14 @@ exports.handler = async function (event, context) {
     };
   }
 
+  // Preserve exact raw body when Lambda delivers base64-encoded request body
+  const rawBody = event.isBase64Encoded
+    ? Buffer.from(event.body || '', 'base64').toString('utf8')
+    : (event.body || '');
+
   let stripeEvent;
   try {
-    stripeEvent = stripe.webhooks.constructEvent(event.body, sig, webhookSecret);
+    stripeEvent = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
   } catch (err) {
     console.error('Stripe Webhook signature verification failed:', err.message);
     return {
@@ -53,9 +74,29 @@ exports.handler = async function (event, context) {
     };
   }
 
+  // Authoritative livemode check against deployment environment
+  if (typeof stripeEvent.livemode !== 'boolean') {
+    return {
+      statusCode: 400,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Rejected Stripe webhook: verified event missing boolean livemode attribute.' })
+    };
+  }
+
+  const expectedLivemode = guard.isProduction === true;
+  if (stripeEvent.livemode !== expectedLivemode) {
+    return {
+      statusCode: 400,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        error: `Environment Mismatch: Stripe event livemode=${stripeEvent.livemode} rejected in ${guard.resolvedEnv} context (expected livemode=${expectedLivemode}).`
+      })
+    };
+  }
+
   const eventId = stripeEvent.id;
   const eventType = stripeEvent.type;
-  console.log(`Processing verified Stripe webhook (${guard.resolvedEnv}): ${eventType} (${eventId})`);
+  console.log(`Processing verified Stripe webhook (${guard.resolvedEnv}, livemode=${stripeEvent.livemode}): ${eventType} (${eventId})`);
 
   if (eventType === 'checkout.session.completed') {
     const session = stripeEvent.data.object;
@@ -139,6 +180,10 @@ exports.handler = async function (event, context) {
   return {
     statusCode: 200,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ received: true, resolvedEnv: guard.resolvedEnv })
+    body: JSON.stringify({
+      received: true,
+      resolvedEnv: guard.resolvedEnv,
+      livemode: stripeEvent.livemode
+    })
   };
 };

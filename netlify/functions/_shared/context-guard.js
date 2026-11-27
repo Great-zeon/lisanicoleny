@@ -227,12 +227,14 @@ function validateRuntimeEnvironment(opts = {}) {
     }
 
     if (opts.requireStripeWebhook) {
-      const whSecret = env.STRIPE_WEBHOOK_SECRET || '';
-      if (!whSecret || !whSecret.startsWith('whsec_')) {
+      // Webhook signing secrets are endpoint-specific (do NOT classify test vs live by whsec_ prefix;
+      // enforce environment match using Stripe cryptographic verification + event.livemode in handler).
+      const whSecret = (env.STRIPE_WEBHOOK_SECRET || '').trim();
+      if (!whSecret) {
         return {
           ok: false,
           statusCode: 500,
-          error: 'Fail-closed: Stripe webhook signing secret (STRIPE_WEBHOOK_SECRET) missing or invalid.'
+          error: 'Fail-closed: Endpoint-specific Stripe webhook signing secret (STRIPE_WEBHOOK_SECRET) is missing.'
         };
       }
     }
@@ -320,14 +322,14 @@ function validateRuntimeEnvironment(opts = {}) {
     }
   }
 
-  // Enforce Resend configuration when required
+  // Enforce Resend API credential presence when required (does NOT assume key prefixes imply verification)
   if (opts.requireResend) {
-    const resendKey = env.RESEND_API_KEY || '';
-    if (!resendKey || !resendKey.startsWith('re_')) {
+    const resendKey = (env.RESEND_API_KEY || '').trim();
+    if (!resendKey) {
       return {
         ok: false,
         statusCode: 503,
-        error: 'Fail-closed: Valid RESEND_API_KEY is required for email dispatch.'
+        error: 'Fail-closed: RESEND_API_KEY is required for email dispatch.'
       };
     }
   }
