@@ -469,6 +469,7 @@
 
   // ==========================================
   // CONFIGURATION FOR PAYMENTS & NOTIFICATIONS
+  // Note: All secret keys are strictly stored in Netlify environment variables
   // ==========================================
   const SHOP_CONFIG = {
     // Lisa Nicole Official Business Contact Info
@@ -477,9 +478,8 @@
     INSTAGRAM_URL: "https://www.instagram.com/lilifi777/",
     TIKTOK_URL: "https://www.tiktok.com/@lisaf8829",
 
-    // Official PayPal Connected Credentials
+    // Public Client Identifiers
     PAYPAL_CLIENT_ID: "ASvWRFZXXJ8Pxwy_RNV4fgz91Rn35PH5kkHrm032TSlVWEkqukfCXib_6yO28-DQDjSWhYmTbelaPtdx",
-    PAYPAL_SECRET_KEY: "EG2V_RoUnNTuMpx9AtfShleAZzp9bEmldrxcA9qzuXEDqjpwLp4-ZXeje5wN3PygDWQbamnry2VhEjiO",
     PAYPAL_ENV: "production",
 
     // Payment Handles & Fallbacks
@@ -489,13 +489,7 @@
     ZELLE_PHONE: "+1 (888) 275-1633",
     ZELLE_QR_IMG: "assets/images/zelle_qr.png",
     CASHAPP_TAG: "$LisaNicoleNY",
-    CASHAPP_URL: "https://cash.app/$LisaNicoleNY",
-
-    // EmailJS Order Notification Settings (Sends orders directly to Lisa's inbox)
-    EMAILJS_PUBLIC_KEY: "Oj8xg8e_A9lfIh9eK",
-    EMAILJS_PRIVATE_KEY: "AjdX23y3YEvOIn_IbbB3G",
-    EMAILJS_SERVICE_ID: "service_sipy0qi",
-    EMAILJS_TEMPLATE_ID: "template_atfyitd"
+    CASHAPP_URL: "https://cash.app/$LisaNicoleNY"
   };
 
   /**
@@ -556,14 +550,27 @@
           label: 'paypal',
           height: 44
         },
-        createOrder: function (data, actions) {
+        createOrder: async function (data, actions) {
           const custInfo = getCustInfo();
           if (!custInfo) {
             throw new Error("Please complete all shipping address fields before clicking PayPal!");
           }
 
+          try {
+            const res = await fetch('/.netlify/functions/paypal-create-order', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ items: cart, customer: custInfo })
+            });
+            const orderData = await res.json();
+            if (orderData.orderID) {
+              return orderData.orderID;
+            }
+          } catch (e) {
+            console.warn('Server PayPal creation fallback:', e);
+          }
+
           const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-          
           return actions.order.create({
             intent: 'CAPTURE',
             purchase_units: [{
@@ -589,8 +596,28 @@
             }]
           });
         },
-        onApprove: function (data, actions) {
+        onApprove: async function (data, actions) {
           const custInfo = getCustInfo();
+          try {
+            const res = await fetch('/.netlify/functions/paypal-capture-order', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ orderID: data.orderID })
+            });
+            const captureData = await res.json();
+            if (captureData && captureData.success) {
+              onSuccess({
+                transaction_id: captureData.captureId || data.orderID,
+                payer_name: captureData.payerName || (custInfo ? custInfo.name : 'Customer'),
+                payer_email: captureData.payerEmail || custInfo?.email,
+                status: 'COMPLETED'
+              }, custInfo);
+              return;
+            }
+          } catch (e) {
+            console.warn('Server capture fallback:', e);
+          }
+
           return actions.order.capture().then(function (details) {
             const txnId = details.id || data.orderID;
             const payerName = details.payer?.name?.given_name 
@@ -682,14 +709,24 @@
             </div>
           </div>
 
-          <p class="mt-3 mb-2 font-weight-bold" style="color: #1b1614;"><i class="ri-bank-card-line"></i> Pay via PayPal or Cards:</p>
+          <p class="mt-3 mb-2 font-weight-bold" style="color: #1b1614;"><i class="ri-bank-card-line"></i> Select Payment Method:</p>
           
-          <div class="checkout-paypal-wrapper p-3 bg-white rounded border mb-3" style="border: 2px solid #003087 !important; background-color: #fafafa;">
+          <!-- Primary Gateway: Stripe Checkout -->
+          <div class="mb-3">
+            <button id="swal-pay-stripe" type="button" class="btn w-100 py-2 px-3 text-start d-flex justify-content-between align-items-center" style="background: #111111; border: 1.5px solid #d4a373; border-radius: 8px; color: #ffffff; cursor: pointer; transition: all 0.2s;">
+              <span style="font-weight: 700; font-size: 0.95rem;"><i class="ri-bank-card-fill" style="color: #d4a373; margin-right: 8px; font-size: 1.1rem;"></i> Pay with Card (Stripe)</span>
+              <span class="badge" style="background: #d4a373; color: #111111; font-weight: 800; font-size: 0.72rem; text-transform: uppercase;">Primary</span>
+            </button>
+            <small class="text-muted d-block mt-1 ps-1" style="font-size: 0.78rem;">Supports Visa, MasterCard, Amex, Apple Pay &amp; Google Pay</small>
+          </div>
+
+          <!-- Alternative Gateway: PayPal Smart Buttons -->
+          <div class="checkout-paypal-wrapper p-3 bg-white rounded border mb-3" style="border: 1.5px solid #003087 !important; background-color: #fafafa;">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="font-weight-bold" style="color: #003087; font-size: 0.95rem;"><i class="ri-paypal-line"></i> Official PayPal &amp; Cards</span>
-              <span class="badge bg-success">Instant Live Payment</span>
+              <span class="font-weight-bold" style="color: #003087; font-size: 0.95rem;"><i class="ri-paypal-line"></i> PayPal &amp; Venmo</span>
+              <span class="badge bg-primary" style="font-size: 0.72rem;">Alternative</span>
             </div>
-            <small class="text-muted d-block mb-2">Pay securely with PayPal balance, Debit/Credit Card, Venmo or Pay Later:</small>
+            <small class="text-muted d-block mb-2" style="font-size: 0.8rem;">Pay with PayPal balance, Venmo, Debit/Credit Card or Pay Later:</small>
             <div id="paypal-smart-buttons-container"></div>
           </div>
 
@@ -907,6 +944,42 @@
             });
           }, 1200);
         };
+
+        // Stripe Primary Checkout Click Handler
+        document.getElementById('swal-pay-stripe')?.addEventListener('click', async () => {
+          const custInfo = validateInputs();
+          if (!custInfo) return;
+
+          Swal.fire({
+            title: 'Connecting to Stripe...',
+            html: 'Reserving your items and initializing secure card checkout...',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+          });
+
+          try {
+            const res = await fetch('/.netlify/functions/create-stripe-checkout', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ items: cart, customer: custInfo })
+            });
+            const data = await res.json();
+            if (data.url) {
+              window.location.href = data.url;
+            } else if (data.mode === 'staging_simulation') {
+              processOrderDispatch('Stripe (Cards)', { transaction_id: 'STRIPE_TEST_' + Date.now(), payer_name: custInfo.name }, custInfo);
+            } else {
+              throw new Error(data.error || 'Failed to initialize Stripe checkout session.');
+            }
+          } catch (err) {
+            console.error('Stripe error:', err);
+            Swal.fire({
+              icon: 'error',
+              title: 'Checkout Error',
+              text: err.message || 'Unable to connect to Stripe. Please try again or select PayPal.'
+            });
+          }
+        });
 
         // Render PayPal Live Smart Buttons into the checkout popup container
         const paypalBtnContainer = document.getElementById('paypal-smart-buttons-container');
