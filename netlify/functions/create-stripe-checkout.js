@@ -3,10 +3,9 @@
  * Endpoint: POST /.netlify/functions/create-stripe-checkout
  */
 
-const stripe = process.env.STRIPE_SECRET_KEY ? require('stripe')(process.env.STRIPE_SECRET_KEY) : null;
 const { createClient } = require('@supabase/supabase-js');
 
-// Fallback authoritative catalog prices in minor currency units (cents)
+// Authoritative catalog prices in minor currency units (cents)
 const AUTHORITATIVE_CATALOG = {
   'candy-apple-lip-liner': { name: 'Candy Apple Lip Liner', price_cents: 700 },
   'honey-love-lip-liner': { name: 'Honey Love Lip Liner', price_cents: 700 },
@@ -44,6 +43,44 @@ exports.handler = async function (event, context) {
   }
 
   try {
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeKey) {
+      return {
+        statusCode: 503,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          error: 'Stripe payments are not configured in this deployment environment. Set STRIPE_SECRET_KEY in Netlify settings.'
+        })
+      };
+    }
+
+    const deployContext = process.env.CONTEXT || 'development';
+    const isProduction = deployContext === 'production';
+    const isTestKey = stripeKey.startsWith('sk_test_');
+    const isLiveKey = stripeKey.startsWith('sk_live_');
+
+    // Strict Environment Boundary Enforcement
+    if (!isProduction && isLiveKey) {
+      return {
+        statusCode: 400,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          error: 'Security Mismatch: Live Stripe secret key detected in non-production deployment context. Staging requires sk_test_ keys.'
+        })
+      };
+    }
+
+    if (isProduction && isTestKey) {
+      return {
+        statusCode: 400,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          error: 'Configuration Mismatch: Stripe Test key detected in production deployment context. Production requires sk_live_ keys.'
+        })
+      };
+    }
+
+    const stripe = require('stripe')(stripeKey);
     const payload = JSON.parse(event.body || '{}');
     const { items, customer } = payload;
 
@@ -101,7 +138,8 @@ exports.handler = async function (event, context) {
       });
     }
 
-    // Shipping rules: Free shipping if >= $50.00 (5000 cents), otherwise $5.00 (500 cents)
+    // Proposed Shipping Rules (Awaiting Lisa Nicole's formal business confirmation)
+    // Default threshold: $50.00 free shipping, otherwise $5.00 standard shipping
     const isFreeShipping = calculatedSubtotalCents >= 5000;
     if (!isFreeShipping) {
       stripeLineItems.push({
@@ -116,57 +154,45 @@ exports.handler = async function (event, context) {
       });
     }
 
-    const orderNumber = 'LISA-' + Math.floor(100000 + Math.random() * 900000);
-    const siteUrl = process.env.URL || 'https://lisanicoleny.com';
+    // Order Number Identification
+    const orderPrefix = isProduction ? 'LISA-' : 'TEST-';
+    const orderNumber = orderPrefix + Math.floor(100000 + Math.random() * 900000);
+    const siteUrl = process.env.URL || (isProduction ? 'https://lisanicoleny.com' : 'https://staging.lisanicoleny.com');
 
-    // If Stripe is configured with live or test keys
-    if (stripe) {
-      const session = await stripe.checkout.sessions.create({
-        payment_method_types: ['card'],
-        customer_email: customer.email,
-        line_items: stripeLineItems,
-        mode: 'payment',
-        success_url: `${siteUrl}/shop.html?order_success=true&order_ref=${orderNumber}`,
-        cancel_url: `${siteUrl}/shop.html?order_cancelled=true`,
-        metadata: {
-          order_number: orderNumber,
-          customer_name: customer.name,
-          customer_phone: customer.phone,
-          customer_address: customer.address
-        }
-      });
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ['card'],
+      customer_email: customer.email,
+      line_items: stripeLineItems,
+      mode: 'payment',
+      success_url: `${siteUrl}/shop.html?order_success=true&order_ref=${orderNumber}`,
+      cancel_url: `${siteUrl}/shop.html?order_cancelled=true`,
+      metadata: {
+        order_number: orderNumber,
+        customer_name: customer.name,
+        customer_phone: customer.phone || '',
+        customer_address: customer.address,
+        is_test_order: isProduction ? 'false' : 'true',
+        deploy_context: deployContext
+      }
+    });
 
-      return {
-        statusCode: 200,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          success: true,
-          sessionId: session.id,
-          url: session.url,
-          orderNumber: orderNumber
-        })
-      };
-    } else {
-      // In staging/offline simulation mode before live keys are supplied in Netlify UI
-      return {
-        statusCode: 200,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          success: true,
-          mode: 'staging_simulation',
-          orderNumber: orderNumber,
-          calculated_subtotal: `$${(calculatedSubtotalCents / 100).toFixed(2)} USD`,
-          shipping: isFreeShipping ? '$0.00 (Free Shipping)' : '$5.00',
-          message: 'Stripe backend verified authoritative prices. Connect STRIPE_SECRET_KEY in Netlify UI for live card redirection.'
-        })
-      };
-    }
+    return {
+      statusCode: 200,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        success: true,
+        sessionId: session.id,
+        url: session.url,
+        orderNumber: orderNumber,
+        isTestOrder: !isProduction
+      })
+    };
   } catch (error) {
     console.error('Stripe Checkout Error:', error);
     return {
       statusCode: 500,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: error.message || 'Internal server error processing checkout.' })
+      body: JSON.stringify({ error: error.message || 'Internal server error processing Stripe checkout.' })
     };
   }
 };

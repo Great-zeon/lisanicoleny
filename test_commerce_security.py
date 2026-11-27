@@ -96,6 +96,26 @@ def test_suite():
         check(os.path.isfile("admin/assets/css/admin.css"), "admin/assets/css/admin.css exists")
         check(os.path.isfile("admin/assets/js/admin.js"), "admin/assets/js/admin.js exists")
 
+    # 6. Netlify Configuration & Staging Boundary Checks
+    netlify_toml = "netlify.toml"
+    check(os.path.isfile(netlify_toml), "netlify.toml deployment configuration exists")
+    if os.path.isfile(netlify_toml):
+        toml_content = open(netlify_toml).read()
+        check('functions = "netlify/functions"' in toml_content, "netlify.toml declares correct functions directory")
+        check('publish = "."' in toml_content, "netlify.toml declares correct publish root directory")
+        check('[context.production]' in toml_content, "netlify.toml defines production context")
+        check('[context.staging]' in toml_content, "netlify.toml defines staging branch context")
+        check('[context.deploy-preview]' in toml_content, "netlify.toml defines deploy-preview context")
+        # Ensure zero secrets in netlify.toml
+        secret_patterns = ["sk_live_", "sk_test_", "whsec_", "re_"]
+        has_secrets = any(p in toml_content for p in secret_patterns)
+        check(not has_secrets, "Zero secret values or private keys in netlify.toml")
+
+    # 7. Owner Provisioning Trigger Check
+    if os.path.isfile(schema_path):
+        check("FUNCTION public.handle_new_auth_user" in schema_content, "handle_new_auth_user automated owner provisioning hook declared")
+        check("TRIGGER on_auth_user_created" in schema_content, "on_auth_user_created trigger declared in schema")
+
     # Print results
     for p in passes:
         print(p)

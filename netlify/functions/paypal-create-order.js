@@ -44,20 +44,69 @@ async function getPayPalAccessToken(clientId, clientSecret, isSandbox) {
   });
 
   const data = await res.json();
+  if (!res.ok) {
+    throw new Error(`PayPal OAuth token failure: ${data.error_description || data.error || 'Authentication failed'}`);
+  }
   return { token: data.access_token, host };
 }
 
 exports.handler = async function (event, context) {
   if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: JSON.stringify({ error: 'Method Not Allowed' }) };
+    return {
+      statusCode: 405,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Method Not Allowed' })
+    };
   }
 
   try {
+    const clientId = process.env.PAYPAL_CLIENT_ID;
+    const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
+    const isSandbox = process.env.PAYPAL_ENVIRONMENT === 'sandbox';
+    const deployContext = process.env.CONTEXT || 'development';
+    const isProduction = deployContext === 'production';
+
+    // Strict credential existence check
+    if (!clientId || !clientSecret) {
+      return {
+        statusCode: 503,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          error: 'PayPal credentials are not configured in this deployment environment. Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in Netlify settings.'
+        })
+      };
+    }
+
+    // Strict environment consistency check
+    if (!isProduction && !isSandbox) {
+      return {
+        statusCode: 400,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          error: 'Security Mismatch: Live PayPal environment detected in non-production deployment context. Staging requires PAYPAL_ENVIRONMENT=sandbox.'
+        })
+      };
+    }
+
+    if (isProduction && isSandbox) {
+      return {
+        statusCode: 400,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          error: 'Configuration Mismatch: PayPal Sandbox environment detected in production deployment context. Production requires PAYPAL_ENVIRONMENT=production.'
+        })
+      };
+    }
+
     const payload = JSON.parse(event.body || '{}');
     const { items, customer } = payload;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
-      return { statusCode: 400, body: JSON.stringify({ error: 'Cart is empty.' }) };
+      return {
+        statusCode: 400,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ error: 'Cart is empty.' })
+      };
     }
 
     // Authoritative Server-Side Price Calculation
@@ -67,7 +116,11 @@ exports.handler = async function (event, context) {
     for (const item of items) {
       const verifiedProduct = AUTHORITATIVE_CATALOG[item.id];
       if (!verifiedProduct) {
-        return { statusCode: 400, body: JSON.stringify({ error: `Invalid item ${item.id}` }) };
+        return {
+          statusCode: 400,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ error: `Invalid item: ${item.id}` })
+        };
       }
       const qty = parseInt(item.quantity, 10) || 1;
       calculatedSubtotalCents += verifiedProduct.price_cents * qty;
@@ -82,59 +135,59 @@ exports.handler = async function (event, context) {
       });
     }
 
+    // Proposed shipping rules (awaiting Lisa's confirmation)
     const shippingCents = calculatedSubtotalCents >= 5000 ? 0 : 500;
     const totalCents = calculatedSubtotalCents + shippingCents;
+    const orderPrefix = isProduction ? 'LISA-' : 'TEST-';
+    const internalInvoiceId = orderPrefix + Math.floor(100000 + Math.random() * 900000);
 
-    const clientId = process.env.PAYPAL_CLIENT_ID;
-    const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
-    const isSandbox = process.env.PAYPAL_ENVIRONMENT === 'sandbox';
+    const { token, host } = await getPayPalAccessToken(clientId, clientSecret, isSandbox);
 
-    if (clientId && clientSecret) {
-      const { token, host } = await getPayPalAccessToken(clientId, clientSecret, isSandbox);
+    const orderRes = await fetch(`${host}/v2/checkout/orders`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        intent: 'CAPTURE',
+        purchase_units: [{
+          custom_id: internalInvoiceId,
+          invoice_id: internalInvoiceId,
+          description: isProduction ? 'Lisa Nicole Storefront Purchase' : 'Lisa Nicole [SANDBOX TEST ORDER]',
+          amount: {
+            currency_code: 'USD',
+            value: (totalCents / 100).toFixed(2),
+            breakdown: {
+              item_total: { currency_code: 'USD', value: (calculatedSubtotalCents / 100).toFixed(2) },
+              shipping: { currency_code: 'USD', value: (shippingCents / 100).toFixed(2) }
+            }
+          },
+          items: paypalPurchaseItems
+        }]
+      })
+    });
 
-      const orderRes = await fetch(`${host}/v2/checkout/orders`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          intent: 'CAPTURE',
-          purchase_units: [{
-            amount: {
-              currency_code: 'USD',
-              value: (totalCents / 100).toFixed(2),
-              breakdown: {
-                item_total: { currency_code: 'USD', value: (calculatedSubtotalCents / 100).toFixed(2) },
-                shipping: { currency_code: 'USD', value: (shippingCents / 100).toFixed(2) }
-              }
-            },
-            items: paypalPurchaseItems
-          }]
-        })
-      });
-
-      const orderData = await orderRes.json();
-      return {
-        statusCode: 200,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderID: orderData.id })
-      };
-    } else {
-      // Staging simulation order ID
-      const simOrderId = 'PAYPAL_SIM_' + Math.floor(100000 + Math.random() * 900000);
-      return {
-        statusCode: 200,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderID: simOrderId, mode: 'staging_simulation', total: (totalCents / 100).toFixed(2) })
-      };
+    const orderData = await orderRes.json();
+    if (!orderRes.ok) {
+      throw new Error(`PayPal Order Creation failed: ${orderData.message || JSON.stringify(orderData)}`);
     }
+
+    return {
+      statusCode: 200,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderID: orderData.id,
+        internalRef: internalInvoiceId,
+        isTestMode: isSandbox
+      })
+    };
   } catch (err) {
     console.error('PayPal Order Create Error:', err);
     return {
       statusCode: 500,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: err.message })
+      body: JSON.stringify({ error: err.message || 'Internal error creating PayPal order.' })
     };
   }
 };

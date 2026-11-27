@@ -16,3 +16,7 @@
 
 /robots.txt
   Cache-Control: public, max-age=86400
+
+/admin/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate

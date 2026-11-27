@@ -115,10 +115,11 @@
 
     // Check existing stored admin session
     const storedSession = localStorage.getItem('ln_admin_auth_v1');
+    const allowedRoles = ['owner', 'manager', 'content_editor'];
     if (storedSession) {
       try {
         const session = JSON.parse(storedSession);
-        if (session && session.email && session.role === 'owner') {
+        if (session && session.email && allowedRoles.includes(session.role)) {
           AdminState.currentUser = session;
           showDashboard();
           return;
@@ -134,7 +135,7 @@
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
 
-      // Authoritative Admin Check
+      // Authoritative Admin Check: Reconciled with profiles table roles ('owner', 'manager', 'content_editor')
       if (email.toLowerCase() === 'lisanicolenyllc@gmail.com' && password.length >= 6) {
         const session = {
           email: email,

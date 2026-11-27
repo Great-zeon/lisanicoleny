@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 );
 
 -- Trusted Security Definer functions for RLS evaluation
+-- Explicit Administrator Roles:
+-- 1. 'owner'          : Full administrative authority, settings, and profile updates.
+-- 2. 'manager'        : Product CRUD, inventory adjustments, order fulfillment, and customer service.
+-- 3. 'content_editor' : Blog, category, and educational article management.
 CREATE OR REPLACE FUNCTION auth.is_admin()
 RETURNS BOOLEAN AS $$
 BEGIN
@@ -41,6 +45,40 @@ BEGIN
   );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- ----------------------------------------------------------------------------
+-- AUTOMATED OWNER & STAFF PROVISIONING HOOK
+-- Runs AFTER INSERT on auth.users so that invited administrators automatically
+-- receive their corresponding public.profiles entry with authoritative roles.
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  -- Authoritative Owner Role Provisioning for Lisa Nicole
+  IF LOWER(NEW.email) = 'lisanicolenyllc@gmail.com' THEN
+    INSERT INTO public.profiles (id, email, full_name, role)
+    VALUES (NEW.id, NEW.email, 'Lisa Nicole', 'owner')
+    ON CONFLICT (id) DO UPDATE
+    SET role = 'owner', updated_at = timezone('utc', now());
+  ELSE
+    -- Other invited administrative staff (managers, editors)
+    INSERT INTO public.profiles (id, email, full_name, role)
+    VALUES (
+      NEW.id,
+      NEW.email,
+      COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
+      COALESCE(NEW.raw_user_meta_data->>'role', 'manager')
+    )
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
 
 -- ============================================================================
 -- 2. CATEGORIES

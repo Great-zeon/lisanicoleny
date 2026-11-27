@@ -15,6 +15,7 @@
 
   // Initialize on DOM Ready
   document.addEventListener('DOMContentLoaded', function () {
+    initStagingIndicator();
     loadCart();
     initCartDrawerUI();
     initSwatchSelectors();
@@ -22,6 +23,32 @@
     updateCartUI();
     loadPayPalSDK();
   });
+
+  // ==========================================
+  // STAGING ENVIRONMENT IDENTIFICATION & BANNER
+  // ==========================================
+  function isStagingEnvironment() {
+    const host = (window.location.hostname || '').toLowerCase();
+    return host.includes('netlify.app') ||
+           host.startsWith('staging.') ||
+           host === 'localhost' ||
+           host === '127.0.0.1' ||
+           window.location.port !== '';
+  }
+
+  function initStagingIndicator() {
+    if (!isStagingEnvironment()) return;
+
+    // Display persistent non-blocking test environment alert
+    if (!document.getElementById('ln-staging-test-banner')) {
+      const banner = document.createElement('div');
+      banner.id = 'ln-staging-test-banner';
+      banner.style.cssText = 'position:fixed; top:0; left:0; width:100%; background:#b45309; color:#ffffff; text-align:center; padding:7px 12px; font-weight:700; font-size:12px; z-index:9999999; box-shadow:0 2px 6px rgba(0,0,0,0.25); font-family:sans-serif; letter-spacing:0.3px;';
+      banner.innerHTML = '<span>⚠️ STAGING TEST ENVIRONMENT: Sandbox mode active. Orders placed here will not be charged or fulfilled.</span>';
+      document.body.prepend(banner);
+      document.body.style.paddingTop = (parseInt(window.getComputedStyle(document.body).paddingTop || '0', 10) + 32) + 'px';
+    }
+  }
 
   // ==========================================
   // EXACT SHADE TO PRODUCT IMAGE MAPPING TABLE
@@ -556,81 +583,35 @@
             throw new Error("Please complete all shipping address fields before clicking PayPal!");
           }
 
-          try {
-            const res = await fetch('/.netlify/functions/paypal-create-order', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ items: cart, customer: custInfo })
-            });
-            const orderData = await res.json();
-            if (orderData.orderID) {
-              return orderData.orderID;
-            }
-          } catch (e) {
-            console.warn('Server PayPal creation fallback:', e);
-          }
-
-          const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-          return actions.order.create({
-            intent: 'CAPTURE',
-            purchase_units: [{
-              description: 'LisaNicoleNY Cosmetics Order',
-              amount: {
-                currency_code: 'USD',
-                value: subtotal.toFixed(2),
-                breakdown: {
-                  item_total: {
-                    currency_code: 'USD',
-                    value: subtotal.toFixed(2)
-                  }
-                }
-              },
-              items: cart.map(item => ({
-                name: `${item.name} (${item.shadeName})`.substring(0, 127),
-                unit_amount: {
-                  currency_code: 'USD',
-                  value: item.price.toFixed(2)
-                },
-                quantity: item.quantity.toString()
-              }))
-            }]
+          const res = await fetch('/.netlify/functions/paypal-create-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items: cart, customer: custInfo })
           });
+          const orderData = await res.json();
+          if (orderData && orderData.orderID) {
+            return orderData.orderID;
+          }
+          throw new Error(orderData.error || 'Failed to initialize authoritative PayPal order.');
         },
         onApprove: async function (data, actions) {
           const custInfo = getCustInfo();
-          try {
-            const res = await fetch('/.netlify/functions/paypal-capture-order', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ orderID: data.orderID })
-            });
-            const captureData = await res.json();
-            if (captureData && captureData.success) {
-              onSuccess({
-                transaction_id: captureData.captureId || data.orderID,
-                payer_name: captureData.payerName || (custInfo ? custInfo.name : 'Customer'),
-                payer_email: captureData.payerEmail || custInfo?.email,
-                status: 'COMPLETED'
-              }, custInfo);
-              return;
-            }
-          } catch (e) {
-            console.warn('Server capture fallback:', e);
-          }
-
-          return actions.order.capture().then(function (details) {
-            const txnId = details.id || data.orderID;
-            const payerName = details.payer?.name?.given_name 
-              ? `${details.payer.name.given_name} ${details.payer.name.surname || ''}`.trim() 
-              : (custInfo ? custInfo.name : 'Customer');
-            
-            onSuccess({
-              transaction_id: txnId,
-              payer_name: payerName,
-              payer_email: details.payer?.email_address || custInfo?.email,
-              status: details.status || 'COMPLETED'
-            }, custInfo);
+          const res = await fetch('/.netlify/functions/paypal-capture-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderID: data.orderID })
           });
+          const captureData = await res.json();
+          if (captureData && captureData.success) {
+            onSuccess({
+              transaction_id: captureData.captureId || data.orderID,
+              payer_name: captureData.payerName || (custInfo ? custInfo.name : 'Customer'),
+              payer_email: captureData.payerEmail || custInfo?.email,
+              status: 'COMPLETED'
+            }, custInfo);
+          } else {
+            throw new Error(captureData.details?.message || captureData.error || 'PayPal payment capture failed.');
+          }
         },
         onError: function (err) {
           console.error('PayPal Checkout Error:', err);
@@ -966,8 +947,6 @@
             const data = await res.json();
             if (data.url) {
               window.location.href = data.url;
-            } else if (data.mode === 'staging_simulation') {
-              processOrderDispatch('Stripe (Cards)', { transaction_id: 'STRIPE_TEST_' + Date.now(), payer_name: custInfo.name }, custInfo);
             } else {
               throw new Error(data.error || 'Failed to initialize Stripe checkout session.');
             }

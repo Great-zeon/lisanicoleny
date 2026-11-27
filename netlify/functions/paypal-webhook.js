@@ -19,12 +19,19 @@ async function getPayPalAccessToken(clientId, clientSecret, isSandbox) {
   });
 
   const data = await res.json();
+  if (!res.ok) {
+    throw new Error('PayPal OAuth failed during webhook verification');
+  }
   return { token: data.access_token, host };
 }
 
 exports.handler = async function (event, context) {
   if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'Method Not Allowed' };
+    return {
+      statusCode: 405,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Method Not Allowed' })
+    };
   }
 
   const clientId = process.env.PAYPAL_CLIENT_ID;
@@ -32,39 +39,49 @@ exports.handler = async function (event, context) {
   const webhookId = process.env.PAYPAL_WEBHOOK_ID;
   const isSandbox = process.env.PAYPAL_ENVIRONMENT === 'sandbox';
 
+  if (!clientId || !clientSecret || !webhookId) {
+    return {
+      statusCode: 500,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'PayPal webhook credentials not fully configured in this environment.' })
+    };
+  }
+
   const body = JSON.parse(event.body || '{}');
 
   try {
-    if (clientId && clientSecret && webhookId) {
-      const { token, host } = await getPayPalAccessToken(clientId, clientSecret, isSandbox);
+    const { token, host } = await getPayPalAccessToken(clientId, clientSecret, isSandbox);
 
-      // Verify webhook signature with PayPal API
-      const verifyRes = await fetch(`${host}/v1/notifications/verify-webhook-signature`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          transmission_id: event.headers['paypal-transmission-id'],
-          transmission_time: event.headers['paypal-transmission-time'],
-          cert_url: event.headers['paypal-cert-url'],
-          auth_algo: event.headers['paypal-auth-algo'],
-          transmission_sig: event.headers['paypal-transmission-sig'],
-          webhook_id: webhookId,
-          webhook_event: body
-        })
-      });
+    // Cryptographic webhook signature verification via PayPal API
+    const verifyRes = await fetch(`${host}/v1/notifications/verify-webhook-signature`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        transmission_id: event.headers['paypal-transmission-id'],
+        transmission_time: event.headers['paypal-transmission-time'],
+        cert_url: event.headers['paypal-cert-url'],
+        auth_algo: event.headers['paypal-auth-algo'],
+        transmission_sig: event.headers['paypal-transmission-sig'],
+        webhook_id: webhookId,
+        webhook_event: body
+      })
+    });
 
-      const verifyData = await verifyRes.json();
-      if (verifyData.verification_status !== 'SUCCESS') {
-        console.error('PayPal Webhook verification failed:', verifyData);
-        return { statusCode: 400, body: 'Webhook signature verification failed.' };
-      }
+    const verifyData = await verifyRes.json();
+    if (verifyData.verification_status !== 'SUCCESS') {
+      console.error('PayPal Webhook verification failed:', verifyData);
+      return {
+        statusCode: 400,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ error: 'PayPal webhook signature verification failed.' })
+      };
     }
 
-    const eventId = body.id || 'wh_sim_' + Date.now();
-    const eventType = body.event_type || 'PAYMENT.CAPTURE.COMPLETED';
+    const eventId = body.id;
+    const eventType = body.event_type;
 
     console.log(`Verified PayPal Webhook: ${eventType} (${eventId})`);
 
@@ -80,7 +97,11 @@ exports.handler = async function (event, context) {
         .single();
 
       if (existing) {
-        return { statusCode: 200, body: JSON.stringify({ duplicate: true }) };
+        return {
+          statusCode: 200,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ received: true, duplicate: true })
+        };
       }
 
       await supabase.from('payment_events').insert({
@@ -101,7 +122,8 @@ exports.handler = async function (event, context) {
     console.error('PayPal Webhook Handler Error:', err);
     return {
       statusCode: 500,
-      body: err.message
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: err.message || 'Internal error handling PayPal webhook.' })
     };
   }
 };
