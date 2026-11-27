@@ -3,6 +3,8 @@
  * Endpoint: POST /.netlify/functions/paypal-create-order
  */
 
+const { validateRuntimeEnvironment } = require('./_shared/context-guard');
+
 const AUTHORITATIVE_CATALOG = {
   'candy-apple-lip-liner': { name: 'Candy Apple Lip Liner', price_cents: 700 },
   'honey-love-lip-liner': { name: 'Honey Love Lip Liner', price_cents: 700 },
@@ -59,47 +61,22 @@ exports.handler = async function (event, context) {
     };
   }
 
+  // Fail closed BEFORE PayPal API calls or DB access if context/credentials mismatch
+  const guard = validateRuntimeEnvironment({
+    requirePayPal: true,
+    requireSupabase: true
+  });
+  if (!guard.ok) {
+    return {
+      statusCode: guard.statusCode,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: guard.error })
+    };
+  }
+
   try {
-    const clientId = process.env.PAYPAL_CLIENT_ID;
-    const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
-    const isSandbox = process.env.PAYPAL_ENVIRONMENT === 'sandbox';
-    const deployContext = process.env.CONTEXT || 'development';
-    const isProduction = deployContext === 'production';
-
-    // Strict credential existence check
-    if (!clientId || !clientSecret) {
-      return {
-        statusCode: 503,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          error: 'PayPal credentials are not configured in this deployment environment. Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in Netlify settings.'
-        })
-      };
-    }
-
-    // Strict environment consistency check
-    if (!isProduction && !isSandbox) {
-      return {
-        statusCode: 400,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          error: 'Security Mismatch: Live PayPal environment detected in non-production deployment context. Staging requires PAYPAL_ENVIRONMENT=sandbox.'
-        })
-      };
-    }
-
-    if (isProduction && isSandbox) {
-      return {
-        statusCode: 400,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          error: 'Configuration Mismatch: PayPal Sandbox environment detected in production deployment context. Production requires PAYPAL_ENVIRONMENT=production.'
-        })
-      };
-    }
-
     const payload = JSON.parse(event.body || '{}');
-    const { items, customer } = payload;
+    const { items } = payload;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return {
@@ -109,7 +86,6 @@ exports.handler = async function (event, context) {
       };
     }
 
-    // Authoritative Server-Side Price Calculation
     let calculatedSubtotalCents = 0;
     const paypalPurchaseItems = [];
 
@@ -135,13 +111,17 @@ exports.handler = async function (event, context) {
       });
     }
 
-    // Proposed shipping rules (awaiting Lisa's confirmation)
+    // Proposed shipping rules (awaiting Lisa Nicole's formal confirmation)
     const shippingCents = calculatedSubtotalCents >= 5000 ? 0 : 500;
     const totalCents = calculatedSubtotalCents + shippingCents;
-    const orderPrefix = isProduction ? 'LISA-' : 'TEST-';
+    const orderPrefix = guard.isProduction ? 'LISA-' : 'TEST-';
     const internalInvoiceId = orderPrefix + Math.floor(100000 + Math.random() * 900000);
 
-    const { token, host } = await getPayPalAccessToken(clientId, clientSecret, isSandbox);
+    const { token, host } = await getPayPalAccessToken(
+      process.env.PAYPAL_CLIENT_ID,
+      process.env.PAYPAL_CLIENT_SECRET,
+      guard.isSandbox
+    );
 
     const orderRes = await fetch(`${host}/v2/checkout/orders`, {
       method: 'POST',
@@ -154,7 +134,7 @@ exports.handler = async function (event, context) {
         purchase_units: [{
           custom_id: internalInvoiceId,
           invoice_id: internalInvoiceId,
-          description: isProduction ? 'Lisa Nicole Storefront Purchase' : 'Lisa Nicole [SANDBOX TEST ORDER]',
+          description: guard.isProduction ? 'Lisa Nicole Storefront Purchase' : 'Lisa Nicole [SANDBOX TEST ORDER]',
           amount: {
             currency_code: 'USD',
             value: (totalCents / 100).toFixed(2),
@@ -179,7 +159,8 @@ exports.handler = async function (event, context) {
       body: JSON.stringify({
         orderID: orderData.id,
         internalRef: internalInvoiceId,
-        isTestMode: isSandbox
+        isTestMode: guard.isSandbox,
+        resolvedEnv: guard.resolvedEnv
       })
     };
   } catch (err) {

@@ -4,6 +4,7 @@
  */
 
 const { createClient } = require('@supabase/supabase-js');
+const { validateRuntimeEnvironment } = require('./_shared/context-guard');
 
 async function getPayPalAccessToken(clientId, clientSecret, isSandbox) {
   const host = isSandbox ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
@@ -34,25 +35,29 @@ exports.handler = async function (event, context) {
     };
   }
 
-  const clientId = process.env.PAYPAL_CLIENT_ID;
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
-  const webhookId = process.env.PAYPAL_WEBHOOK_ID;
-  const isSandbox = process.env.PAYPAL_ENVIRONMENT === 'sandbox';
-
-  if (!clientId || !clientSecret || !webhookId) {
+  // Fail closed BEFORE webhook verification or Supabase queries
+  const guard = validateRuntimeEnvironment({
+    requirePayPal: true,
+    requirePayPalWebhook: true,
+    requireSupabase: true
+  });
+  if (!guard.ok) {
     return {
-      statusCode: 500,
+      statusCode: guard.statusCode,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'PayPal webhook credentials not fully configured in this environment.' })
+      body: JSON.stringify({ error: guard.error })
     };
   }
 
   const body = JSON.parse(event.body || '{}');
 
   try {
-    const { token, host } = await getPayPalAccessToken(clientId, clientSecret, isSandbox);
+    const { token, host } = await getPayPalAccessToken(
+      process.env.PAYPAL_CLIENT_ID,
+      process.env.PAYPAL_CLIENT_SECRET,
+      guard.isSandbox
+    );
 
-    // Cryptographic webhook signature verification via PayPal API
     const verifyRes = await fetch(`${host}/v1/notifications/verify-webhook-signature`, {
       method: 'POST',
       headers: {
@@ -65,7 +70,7 @@ exports.handler = async function (event, context) {
         cert_url: event.headers['paypal-cert-url'],
         auth_algo: event.headers['paypal-auth-algo'],
         transmission_sig: event.headers['paypal-transmission-sig'],
-        webhook_id: webhookId,
+        webhook_id: process.env.PAYPAL_WEBHOOK_ID,
         webhook_event: body
       })
     });
@@ -82,41 +87,35 @@ exports.handler = async function (event, context) {
 
     const eventId = body.id;
     const eventType = body.event_type;
+    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-    console.log(`Verified PayPal Webhook: ${eventType} (${eventId})`);
+    const { data: existing } = await supabase
+      .from('payment_events')
+      .select('id')
+      .eq('provider', 'paypal')
+      .eq('event_id', eventId)
+      .single();
 
-    // Idempotent processing in Supabase if configured
-    if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
-
-      const { data: existing } = await supabase
-        .from('payment_events')
-        .select('id')
-        .eq('provider', 'paypal')
-        .eq('event_id', eventId)
-        .single();
-
-      if (existing) {
-        return {
-          statusCode: 200,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ received: true, duplicate: true })
-        };
-      }
-
-      await supabase.from('payment_events').insert({
-        provider: 'paypal',
-        event_id: eventId,
-        event_type: eventType,
-        payload: body,
-        processed_status: 'processed'
-      });
+    if (existing) {
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ received: true, duplicate: true })
+      };
     }
+
+    await supabase.from('payment_events').insert({
+      provider: 'paypal',
+      event_id: eventId,
+      event_type: eventType,
+      payload: body,
+      processed_status: 'processed'
+    });
 
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'success' })
+      body: JSON.stringify({ status: 'success', resolvedEnv: guard.resolvedEnv })
     };
   } catch (err) {
     console.error('PayPal Webhook Handler Error:', err);

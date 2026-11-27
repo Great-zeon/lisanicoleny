@@ -1,37 +1,71 @@
 /**
  * Netlify Serverless Function: Transactional Email Outbox Processor
  * Endpoint: POST /.netlify/functions/send-transactional-email
- * Sends customer order confirmations, merchant alerts, and shipping updates.
+ * Protected: Requires valid Owner/Manager Supabase JWT OR internal worker secret.
  */
 
 const { createClient } = require('@supabase/supabase-js');
+const { validateRuntimeEnvironment } = require('./_shared/context-guard');
 
 exports.handler = async function (event, context) {
-  // Can be invoked via background worker or administrative order trigger
   if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: JSON.stringify({ error: 'Method Not Allowed' }) };
-  }
-
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const resendApiKey = process.env.RESEND_API_KEY;
-  const sendgridApiKey = process.env.SENDGRID_API_KEY;
-
-  if (!supabaseUrl || !serviceKey) {
     return {
-      statusCode: 200,
+      statusCode: 405,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        status: 'pending_configuration',
-        message: 'Supabase credentials not configured in Netlify environment variables.'
-      })
+      body: JSON.stringify({ error: 'Method Not Allowed' })
     };
   }
 
-  const supabase = createClient(supabaseUrl, serviceKey);
+  // Fail closed BEFORE accessing Supabase or Resend
+  const guard = validateRuntimeEnvironment({
+    requireSupabase: true,
+    requireResend: true
+  });
+  if (!guard.ok) {
+    return {
+      statusCode: guard.statusCode,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: guard.error })
+    };
+  }
+
+  const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+  // Verify caller authorization (Owner/Manager JWT OR internal worker secret)
+  const headers = event.headers || {};
+  const workerSecretHeader = headers['x-internal-worker-secret'] || headers['X-Internal-Worker-Secret'] || '';
+  const authHeader = headers.authorization || headers.Authorization || '';
+  const expectedWorkerSecret = process.env.INTERNAL_WORKER_SECRET || '';
+
+  let authorized = false;
+  if (expectedWorkerSecret && workerSecretHeader && workerSecretHeader === expectedWorkerSecret) {
+    authorized = true;
+  } else if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    const { data: userData, error: authErr } = await supabase.auth.getUser(token);
+    if (!authErr && userData && userData.user) {
+      const { data: prof } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', userData.user.id)
+        .single();
+      if (prof && (prof.role === 'owner' || prof.role === 'manager')) {
+        authorized = true;
+      }
+    }
+  }
+
+  if (!authorized) {
+    return {
+      statusCode: 401,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Unauthorized: Valid Owner/Manager JWT or internal worker secret required.' })
+    };
+  }
+
+  const resendApiKey = process.env.RESEND_API_KEY;
 
   try {
-    // 1. Fetch pending outbox emails (limit 10 per batch to prevent timeout)
     const { data: pendingEmails, error: fetchErr } = await supabase
       .from('email_outbox')
       .select('*')
@@ -45,15 +79,16 @@ exports.handler = async function (event, context) {
       return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: 'Outbox queue is clear. No pending emails.' })
+        body: JSON.stringify({ message: 'Outbox queue is clear. No pending emails.', resolvedEnv: guard.resolvedEnv })
       };
     }
 
     const results = [];
+    const subjectPrefix = guard.isProduction ? '' : '[SANDBOX TEST] ';
 
     for (const msg of pendingEmails) {
       const payload = msg.payload || {};
-      const subject = payload.subject || `Lisa Nicole Order Update #${payload.order_number || ''}`;
+      const subject = subjectPrefix + (payload.subject || `Lisa Nicole Order Update #${payload.order_number || ''}`);
       const toEmail = msg.recipient_email;
 
       let emailHtml = '';
@@ -72,68 +107,55 @@ exports.handler = async function (event, context) {
             <p style="font-size: 13px; color: #666;">If you have any questions, reply to this email or call our studio at +1 (888) 275-1633.</p>
           </div>
         `;
-      } else if (msg.template_type === 'order_notification_merchant') {
+      } else {
         emailHtml = `
           <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #d4a373; border-radius: 8px;">
-            <h2 style="color: #111111;">NEW ORDER ALERT #${payload.order_number}</h2>
-            <p><strong>Customer:</strong> ${payload.customer_name} (${payload.customer_email}, ${payload.customer_phone})</p>
-            <p><strong>Shipping Address:</strong><br>${payload.shipping_address}</p>
-            <p><strong>Total Paid:</strong> ${payload.total_amount} via ${payload.payment_method}</p>
+            <h2 style="color: #111111;">NEW ORDER ALERT #${payload.order_number || ''}</h2>
+            <p><strong>Customer:</strong> ${payload.customer_name || ''} (${payload.customer_email || ''}, ${payload.customer_phone || ''})</p>
+            <p><strong>Shipping Address:</strong><br>${payload.shipping_address || ''}</p>
+            <p><strong>Total Paid:</strong> ${payload.total_amount || ''} via ${payload.payment_method || ''}</p>
             <div style="margin-top: 15px; padding: 10px; background: #f9f9f9;">
               <strong>Purchased Items:</strong><br>
-              ${payload.order_summary}
+              ${payload.order_summary || ''}
             </div>
           </div>
         `;
       }
 
-      // Check if email provider is configured
-      if (resendApiKey) {
-        // Dispatch via Resend API
-        const emailRes = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${resendApiKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            from: 'Lisa Nicole NY <orders@lisanicoleny.com>',
-            to: [toEmail],
-            subject: subject,
-            html: emailHtml
-          })
-        });
+      const emailRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: 'Lisa Nicole NY <orders@lisanicoleny.com>',
+          to: [toEmail],
+          subject: subject,
+          html: emailHtml
+        })
+      });
 
-        if (emailRes.ok) {
-          await supabase.from('email_outbox').update({
-            delivery_status: 'delivered',
-            sent_at: new Date().toISOString()
-          }).eq('id', msg.id);
-
-          results.push({ id: msg.id, status: 'delivered' });
-        } else {
-          const errText = await emailRes.text();
-          await supabase.from('email_outbox').update({
-            retry_count: msg.retry_count + 1,
-            error_message: errText
-          }).eq('id', msg.id);
-
-          results.push({ id: msg.id, status: 'retry_queued', error: errText });
-        }
+      if (emailRes.ok) {
+        await supabase.from('email_outbox').update({
+          delivery_status: 'delivered',
+          sent_at: new Date().toISOString()
+        }).eq('id', msg.id);
+        results.push({ id: msg.id, status: 'delivered' });
       } else {
-        // Log pending provider key
-        results.push({
-          id: msg.id,
-          status: 'pending_provider_key',
-          message: 'Email queued in outbox. Configure RESEND_API_KEY or SENDGRID_API_KEY in Netlify UI to enable active delivery.'
-        });
+        const errText = await emailRes.text();
+        await supabase.from('email_outbox').update({
+          retry_count: msg.retry_count + 1,
+          error_message: errText
+        }).eq('id', msg.id);
+        results.push({ id: msg.id, status: 'retry_queued', error: errText });
       }
     }
 
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ success: true, processed: results })
+      body: JSON.stringify({ success: true, processed: results, resolvedEnv: guard.resolvedEnv })
     };
   } catch (error) {
     console.error('Email Outbox Processor Error:', error);

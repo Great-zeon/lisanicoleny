@@ -13,10 +13,9 @@
   'use strict';
 
   // ==========================================
-  // CONFIGURATION: EmailJS Credentials Connected
+  // CONFIGURATION: Public Client Identifiers Only
   // ==========================================
   const EMAILJS_PUBLIC_KEY = "Oj8xg8e_A9lfIh9eK";
-  const EMAILJS_PRIVATE_KEY = "AjdX23y3YEvOIn_IbbB3G";
   const EMAILJS_SERVICE_ID = "service_sipy0qi";
   const EMAILJS_TEMPLATE_ID = "template_atfyitd";
 

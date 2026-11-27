@@ -3,7 +3,7 @@
  * Endpoint: POST /.netlify/functions/create-stripe-checkout
  */
 
-const { createClient } = require('@supabase/supabase-js');
+const { validateRuntimeEnvironment } = require('./_shared/context-guard');
 
 // Authoritative catalog prices in minor currency units (cents)
 const AUTHORITATIVE_CATALOG = {
@@ -42,45 +42,21 @@ exports.handler = async function (event, context) {
     };
   }
 
+  // Fail closed BEFORE any provider or DB operation if context/credentials mismatch
+  const guard = validateRuntimeEnvironment({
+    requireStripe: true,
+    requireSupabase: true
+  });
+  if (!guard.ok) {
+    return {
+      statusCode: guard.statusCode,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: guard.error })
+    };
+  }
+
   try {
-    const stripeKey = process.env.STRIPE_SECRET_KEY;
-    if (!stripeKey) {
-      return {
-        statusCode: 503,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          error: 'Stripe payments are not configured in this deployment environment. Set STRIPE_SECRET_KEY in Netlify settings.'
-        })
-      };
-    }
-
-    const deployContext = process.env.CONTEXT || 'development';
-    const isProduction = deployContext === 'production';
-    const isTestKey = stripeKey.startsWith('sk_test_');
-    const isLiveKey = stripeKey.startsWith('sk_live_');
-
-    // Strict Environment Boundary Enforcement
-    if (!isProduction && isLiveKey) {
-      return {
-        statusCode: 400,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          error: 'Security Mismatch: Live Stripe secret key detected in non-production deployment context. Staging requires sk_test_ keys.'
-        })
-      };
-    }
-
-    if (isProduction && isTestKey) {
-      return {
-        statusCode: 400,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          error: 'Configuration Mismatch: Stripe Test key detected in production deployment context. Production requires sk_live_ keys.'
-        })
-      };
-    }
-
-    const stripe = require('stripe')(stripeKey);
+    const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
     const payload = JSON.parse(event.body || '{}');
     const { items, customer } = payload;
 
@@ -100,7 +76,6 @@ exports.handler = async function (event, context) {
       };
     }
 
-    // Authoritative Server-Side Price Calculation & Line Item Construction
     let calculatedSubtotalCents = 0;
     const stripeLineItems = [];
 
@@ -125,12 +100,17 @@ exports.handler = async function (event, context) {
 
       calculatedSubtotalCents += verifiedProduct.price_cents * qty;
 
+      const assetBase = guard.isProduction ? 'https://www.lisanicoleny.com' : guard.deployUrl;
+      const itemImg = item.image
+        ? (item.image.startsWith('http') ? item.image : `${assetBase}/${item.image.replace(/^\.\.\//, '')}`)
+        : null;
+
       stripeLineItems.push({
         price_data: {
           currency: 'usd',
           product_data: {
             name: `${verifiedProduct.name} (${item.shadeName || 'Default'})`,
-            images: item.image ? [item.image.startsWith('http') ? item.image : `https://lisanicoleny.com/${item.image.replace(/^\.\.\//, '')}`] : []
+            images: itemImg ? [itemImg] : []
           },
           unit_amount: verifiedProduct.price_cents
         },
@@ -138,15 +118,14 @@ exports.handler = async function (event, context) {
       });
     }
 
-    // Proposed Shipping Rules (Awaiting Lisa Nicole's formal business confirmation)
-    // Default threshold: $50.00 free shipping, otherwise $5.00 standard shipping
+    // Shipping policy notice: awaiting Lisa Nicole's final business confirmation in site_settings
     const isFreeShipping = calculatedSubtotalCents >= 5000;
     if (!isFreeShipping) {
       stripeLineItems.push({
         price_data: {
           currency: 'usd',
           product_data: {
-            name: 'Standard Regional Shipping (Charlotte, Atlanta, Long Island & NYC)'
+            name: 'Standard Regional Shipping (Pending Merchant Rate Confirmation)'
           },
           unit_amount: 500
         },
@@ -154,10 +133,9 @@ exports.handler = async function (event, context) {
       });
     }
 
-    // Order Number Identification
-    const orderPrefix = isProduction ? 'LISA-' : 'TEST-';
+    const orderPrefix = guard.isProduction ? 'LISA-' : 'TEST-';
     const orderNumber = orderPrefix + Math.floor(100000 + Math.random() * 900000);
-    const siteUrl = process.env.URL || (isProduction ? 'https://lisanicoleny.com' : 'https://staging.lisanicoleny.com');
+    const siteUrl = guard.deployUrl;
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
@@ -171,8 +149,9 @@ exports.handler = async function (event, context) {
         customer_name: customer.name,
         customer_phone: customer.phone || '',
         customer_address: customer.address,
-        is_test_order: isProduction ? 'false' : 'true',
-        deploy_context: deployContext
+        is_test_order: guard.isProduction ? 'false' : 'true',
+        deploy_context: guard.context,
+        resolved_env: guard.resolvedEnv
       }
     });
 
@@ -184,7 +163,8 @@ exports.handler = async function (event, context) {
         sessionId: session.id,
         url: session.url,
         orderNumber: orderNumber,
-        isTestOrder: !isProduction
+        isTestOrder: !guard.isProduction,
+        resolvedEnv: guard.resolvedEnv
       })
     };
   } catch (error) {

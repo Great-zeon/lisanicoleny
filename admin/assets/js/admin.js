@@ -104,68 +104,197 @@
   });
 
   // ========================================================================
-  // 1. AUTHENTICATION & SESSION MANAGEMENT
+  // 1. AUTHENTICATION, SESSION EXPIRY & ROLE-BASED ACCESS CONTROL
+  // Authoritative authentication uses Supabase Auth + public.profiles RLS.
+  // Fails closed when Supabase public config is unavailable or unverified.
   // ========================================================================
+  const ALLOWED_STAFF_ROLES = ['owner', 'manager', 'content_editor'];
+  let supabaseClient = null;
+
+  function applyRolePermissions(role) {
+    const roleLabel = role === 'owner' ? 'Owner' : (role === 'manager' ? 'Manager' : 'Content Editor');
+    const roleDisplayEl = document.getElementById('user-display-role');
+    if (roleDisplayEl) roleDisplayEl.textContent = roleLabel;
+
+    const nameEl = document.getElementById('user-display-name');
+    if (nameEl && AdminState.currentUser?.name) nameEl.textContent = AdminState.currentUser.name;
+
+    // Enforce granular view access mirroring DB RLS policies
+    const allowedViewsByRole = {
+      owner: ['overview', 'orders', 'inventory', 'products', 'shades', 'customers', 'blog', 'settings'],
+      manager: ['overview', 'orders', 'inventory', 'products', 'shades', 'customers'],
+      content_editor: ['blog']
+    };
+    const allowed = allowedViewsByRole[role] || [];
+
+    document.querySelectorAll('.sidebar-nav .nav-item[data-view]').forEach(navEl => {
+      const viewName = navEl.dataset.view;
+      navEl.style.display = allowed.includes(viewName) ? 'flex' : 'none';
+    });
+
+    const quickAddBtn = document.getElementById('quick-add-product-btn');
+    if (quickAddBtn) {
+      quickAddBtn.style.display = (role === 'owner' || role === 'manager') ? 'inline-flex' : 'none';
+    }
+
+    if (allowed.length > 0) {
+      navigate(allowed[0]);
+    }
+  }
+
   function initAuth() {
     const authScreen = document.getElementById('auth-screen');
     const adminAppRoot = document.getElementById('admin-app-root');
     const loginForm = document.getElementById('admin-login-form');
+    const forgotLink = document.getElementById('admin-forgot-password-link');
     const logoutBtn = document.getElementById('admin-logout-btn');
     const errorMsg = document.getElementById('auth-error-msg');
+    const infoMsg = document.getElementById('auth-info-msg');
 
-    // Check existing stored admin session
-    const storedSession = localStorage.getItem('ln_admin_auth_v1');
-    const allowedRoles = ['owner', 'manager', 'content_editor'];
-    if (storedSession) {
-      try {
-        const session = JSON.parse(storedSession);
-        if (session && session.email && allowedRoles.includes(session.role)) {
-          AdminState.currentUser = session;
-          showDashboard();
-          return;
-        }
-      } catch (e) {
-        localStorage.removeItem('ln_admin_auth_v1');
+    const pubCfg = window.LN_PUBLIC_CONFIG || {};
+    const hasSupabase = Boolean(pubCfg.supabaseUrl && pubCfg.supabaseAnonKey && window.supabase && window.supabase.createClient);
+
+    function showAuthError(msg) {
+      if (infoMsg) infoMsg.style.display = 'none';
+      errorMsg.textContent = msg;
+      errorMsg.style.display = 'block';
+    }
+
+    function showAuthInfo(msg) {
+      errorMsg.style.display = 'none';
+      if (infoMsg) {
+        infoMsg.textContent = msg;
+        infoMsg.style.display = 'block';
       }
     }
 
-    // Login Form Handler
-    loginForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value.trim();
-      const password = document.getElementById('login-password').value;
-
-      // Authoritative Admin Check: Reconciled with profiles table roles ('owner', 'manager', 'content_editor')
-      if (email.toLowerCase() === 'lisanicolenyllc@gmail.com' && password.length >= 6) {
-        const session = {
-          email: email,
-          name: 'Lisa Nicole',
-          role: 'owner',
-          token: 'jwt_admin_' + Date.now()
-        };
-        localStorage.setItem('ln_admin_auth_v1', JSON.stringify(session));
-        AdminState.currentUser = session;
-        errorMsg.style.display = 'none';
-        showDashboard();
-      } else {
-        errorMsg.textContent = 'Invalid administrator credentials. Access restricted.';
-        errorMsg.style.display = 'block';
-      }
-    });
-
-    // Logout Handler
-    logoutBtn.addEventListener('click', function () {
-      localStorage.removeItem('ln_admin_auth_v1');
+    function showAuthOverlay() {
       AdminState.currentUser = null;
       adminAppRoot.style.display = 'none';
       authScreen.style.display = 'flex';
-    });
+    }
 
-    function showDashboard() {
+    function showDashboard(userProfile) {
+      AdminState.currentUser = userProfile;
+      errorMsg.style.display = 'none';
+      if (infoMsg) infoMsg.style.display = 'none';
       authScreen.style.display = 'none';
       adminAppRoot.style.display = 'flex';
       loadInitialData();
+      applyRolePermissions(userProfile.role);
     }
+
+    async function verifyStaffProfile(session) {
+      if (!session || !session.user) return null;
+      const { data: profile, error } = await supabaseClient
+        .from('profiles')
+        .select('id, email, full_name, role')
+        .eq('id', session.user.id)
+        .single();
+
+      if (error || !profile || !ALLOWED_STAFF_ROLES.includes(profile.role)) {
+        return null;
+      }
+      return {
+        id: profile.id,
+        email: profile.email,
+        name: profile.full_name,
+        role: profile.role
+      };
+    }
+
+    if (hasSupabase) {
+      supabaseClient = window.supabase.createClient(pubCfg.supabaseUrl, pubCfg.supabaseAnonKey);
+
+      // Listen for session expiration, sign-out, or token refresh across tabs
+      supabaseClient.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'SIGNED_OUT' || !session) {
+          showAuthOverlay();
+        } else if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+          const staff = await verifyStaffProfile(session);
+          if (!staff) {
+            await supabaseClient.auth.signOut();
+            showAuthOverlay();
+            showAuthError('Access Denied: No authorized staff role assigned to this account.');
+          }
+        }
+      });
+
+      // Check existing active JWT session on load
+      supabaseClient.auth.getSession().then(async ({ data }) => {
+        if (data && data.session) {
+          const staff = await verifyStaffProfile(data.session);
+          if (staff) {
+            showDashboard(staff);
+          } else {
+            await supabaseClient.auth.signOut();
+            showAuthError('Session rejected: Account lacks authorized staff permissions.');
+          }
+        }
+      });
+    } else {
+      showAuthError('Fail-closed: Supabase Auth environment is not configured in this build (public-config.js).');
+    }
+
+    // Login Form Handler (Fail-closed if Supabase unconfigured)
+    loginForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        showAuthError('Cannot sign in: Supabase environment variables must be configured for this deployment context.');
+        return;
+      }
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error || !data || !data.session) {
+        showAuthError(error ? error.message : 'Invalid administrator credentials.');
+        return;
+      }
+
+      const staff = await verifyStaffProfile(data.session);
+      if (!staff) {
+        await supabaseClient.auth.signOut();
+        showAuthError('Access Denied: Public accounts and customers are blocked from administrative access.');
+        return;
+      }
+
+      showDashboard(staff);
+    });
+
+    // Password Reset Handler
+    if (forgotLink) {
+      forgotLink.addEventListener('click', async function (e) {
+        e.preventDefault();
+        if (!supabaseClient) {
+          showAuthError('Cannot send reset email: Supabase Auth is not configured.');
+          return;
+        }
+        const email = document.getElementById('login-email').value.trim();
+        if (!email) {
+          showAuthError('Enter your administrator email address above to request a password reset.');
+          return;
+        }
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + '/admin/index.html'
+        });
+        if (error) {
+          showAuthError(error.message);
+        } else {
+          showAuthInfo('If this email is registered, a password reset link has been sent.');
+        }
+      });
+    }
+
+    // Logout Handler
+    logoutBtn.addEventListener('click', async function () {
+      localStorage.removeItem('ln_admin_auth_v1');
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      showAuthOverlay();
+    });
   }
 
   // ========================================================================

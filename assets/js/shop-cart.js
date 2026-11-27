@@ -27,24 +27,38 @@
   // ==========================================
   // STAGING ENVIRONMENT IDENTIFICATION & BANNER
   // ==========================================
+  function getPublicConfig() {
+    return window.LN_PUBLIC_CONFIG || {
+      deployContext: 'unconfigured',
+      branch: 'unconfigured',
+      resolvedEnv: 'unconfigured',
+      isStaging: true,
+      stripePublishableKey: null,
+      paypalClientId: null,
+      paypalEnvironment: 'unconfigured'
+    };
+  }
+
   function isStagingEnvironment() {
-    const host = (window.location.hostname || '').toLowerCase();
-    return host.includes('netlify.app') ||
-           host.startsWith('staging.') ||
-           host === 'localhost' ||
-           host === '127.0.0.1' ||
-           window.location.port !== '';
+    const cfg = getPublicConfig();
+    if (cfg.resolvedEnv === 'production' && cfg.isStaging === false) {
+      const host = (window.location.hostname || '').toLowerCase();
+      // Even if built as prod, guard localhost/preview hosts defensively on UI banner
+      return host === 'localhost' || host === '127.0.0.1' || host.includes('netlify.app') || host.startsWith('staging.');
+    }
+    return true;
   }
 
   function initStagingIndicator() {
     if (!isStagingEnvironment()) return;
 
+    const cfg = getPublicConfig();
     // Display persistent non-blocking test environment alert
     if (!document.getElementById('ln-staging-test-banner')) {
       const banner = document.createElement('div');
       banner.id = 'ln-staging-test-banner';
       banner.style.cssText = 'position:fixed; top:0; left:0; width:100%; background:#b45309; color:#ffffff; text-align:center; padding:7px 12px; font-weight:700; font-size:12px; z-index:9999999; box-shadow:0 2px 6px rgba(0,0,0,0.25); font-family:sans-serif; letter-spacing:0.3px;';
-      banner.innerHTML = '<span>⚠️ STAGING TEST ENVIRONMENT: Sandbox mode active. Orders placed here will not be charged or fulfilled.</span>';
+      banner.textContent = `STAGING TEST ENVIRONMENT (${cfg.resolvedEnv || 'non-production'}): Sandbox mode active. Orders placed here are test transactions and will not be charged or fulfilled.`;
       document.body.prepend(banner);
       document.body.style.paddingTop = (parseInt(window.getComputedStyle(document.body).paddingTop || '0', 10) + 32) + 'px';
     }
@@ -495,8 +509,9 @@
   }
 
   // ==========================================
-  // CONFIGURATION FOR PAYMENTS & NOTIFICATIONS
-  // Note: All secret keys are strictly stored in Netlify environment variables
+  // CONFIGURATION FOR PAYMENTS & STOREFRONT
+  // NOTE: Public gateway identifiers come strictly from build-time generated
+  // window.LN_PUBLIC_CONFIG (`assets/js/public-config.js`). Server secrets never enter JS.
   // ==========================================
   const SHOP_CONFIG = {
     // Lisa Nicole Official Business Contact Info
@@ -505,12 +520,7 @@
     INSTAGRAM_URL: "https://www.instagram.com/lilifi777/",
     TIKTOK_URL: "https://www.tiktok.com/@lisaf8829",
 
-    // Public Client Identifiers
-    PAYPAL_CLIENT_ID: "ASvWRFZXXJ8Pxwy_RNV4fgz91Rn35PH5kkHrm032TSlVWEkqukfCXib_6yO28-DQDjSWhYmTbelaPtdx",
-    PAYPAL_ENV: "production",
-
-    // Payment Handles & Fallbacks
-    PAYPAL_ME_LINK: "https://www.paypal.com/paypalme/lisanicolenyllc",
+    // Manual Payment Handles (Awaiting Lisa's formal policy confirmation)
     ZELLE_NAME: "LISA NICOLE NY LLC",
     ZELLE_EMAIL: "Lisanicolenyllc@gmail.com",
     ZELLE_PHONE: "+1 (888) 275-1633",
@@ -520,14 +530,14 @@
   };
 
   /**
-   * Load PayPal JS SDK dynamically
+   * Load PayPal JS SDK dynamically using context-scoped public Client ID
    */
   function loadPayPalSDK(callback) {
     if (window.paypal) {
       if (callback) callback();
       return;
     }
-    const clientId = SHOP_CONFIG.PAYPAL_CLIENT_ID;
+    const clientId = getPublicConfig().paypalClientId;
     if (!clientId) return;
 
     if (document.getElementById('paypal-js-sdk-script')) {
@@ -540,10 +550,10 @@
 
     const script = document.createElement('script');
     script.id = 'paypal-js-sdk-script';
-    script.src = `https://www.paypal.com/sdk/js?client-id=${clientId}&currency=USD&components=buttons&enable-funding=venmo,paylater`;
+    script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&currency=USD&components=buttons&enable-funding=venmo,paylater`;
     script.async = true;
     script.onload = function () {
-      console.log('PayPal JS SDK initialized with client ID.');
+      console.log(`PayPal JS SDK initialized (${getPublicConfig().paypalEnvironment}).`);
       if (callback) callback();
     };
     script.onerror = function (e) {
@@ -553,13 +563,19 @@
   }
 
   /**
-   * Render PayPal Live Smart Payment Buttons
+   * Render PayPal Smart Payment Buttons
    */
   function renderPayPalSmartButtons(containerEl, getCustInfo, onSuccess) {
     if (!containerEl) return;
 
+    const clientId = getPublicConfig().paypalClientId;
+    if (!clientId) {
+      containerEl.innerHTML = '<div class="text-center py-2 text-muted"><small>PayPal checkout is awaiting environment configuration in this deployment.</small></div>';
+      return;
+    }
+
     if (!window.paypal) {
-      containerEl.innerHTML = '<div class="text-center py-2 text-muted"><small> Loading secure PayPal checkout...</small></div>';
+      containerEl.innerHTML = '<div class="text-center py-2 text-muted"><small>Loading secure PayPal checkout...</small></div>';
       loadPayPalSDK(function () {
         renderPayPalSmartButtons(containerEl, getCustInfo, onSuccess);
       });
@@ -652,10 +668,18 @@
       return;
     }
 
+    const isSandbox = isStagingEnvironment();
+    const sandboxNoticeHtml = isSandbox
+      ? '<div class="alert alert-warning py-2 px-3 mb-3" style="font-size:0.82rem; font-weight:700; border:1px solid #d97706;">SANDBOX TEST MODE — Use test card / PayPal Sandbox credentials only. Orders are prefixed TEST- and will not ship.</div>'
+      : '';
+    const stripeBadgeText = isSandbox ? 'Test Mode' : 'Primary';
+    const paypalBadgeText = isSandbox ? 'Sandbox' : 'Alternative';
+
     Swal.fire({
-      title: 'Checkout & Delivery Info',
+      title: isSandbox ? 'Checkout (Staging Sandbox)' : 'Checkout & Delivery Info',
       html: `
         <div class="text-start mb-3" style="font-size: 0.9rem;">
+          ${sandboxNoticeHtml}
           <div class="p-3 mb-3 bg-light rounded text-dark border">
             <h6 class="mb-2 font-weight-bold" style="color: #1b1614;"><i class="ri-shopping-bag-3-line"></i> Order Summary ($${subtotal.toFixed(2)} USD):</h6>
             ${itemListHtml}
@@ -696,7 +720,7 @@
           <div class="mb-3">
             <button id="swal-pay-stripe" type="button" class="btn w-100 py-2 px-3 text-start d-flex justify-content-between align-items-center" style="background: #111111; border: 1.5px solid #d4a373; border-radius: 8px; color: #ffffff; cursor: pointer; transition: all 0.2s;">
               <span style="font-weight: 700; font-size: 0.95rem;"><i class="ri-bank-card-fill" style="color: #d4a373; margin-right: 8px; font-size: 1.1rem;"></i> Pay with Card (Stripe)</span>
-              <span class="badge" style="background: #d4a373; color: #111111; font-weight: 800; font-size: 0.72rem; text-transform: uppercase;">Primary</span>
+              <span class="badge" style="background: #d4a373; color: #111111; font-weight: 800; font-size: 0.72rem; text-transform: uppercase;">${stripeBadgeText}</span>
             </button>
             <small class="text-muted d-block mt-1 ps-1" style="font-size: 0.78rem;">Supports Visa, MasterCard, Amex, Apple Pay &amp; Google Pay</small>
           </div>
@@ -705,7 +729,7 @@
           <div class="checkout-paypal-wrapper p-3 bg-white rounded border mb-3" style="border: 1.5px solid #003087 !important; background-color: #fafafa;">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <span class="font-weight-bold" style="color: #003087; font-size: 0.95rem;"><i class="ri-paypal-line"></i> PayPal &amp; Venmo</span>
-              <span class="badge bg-primary" style="font-size: 0.72rem;">Alternative</span>
+              <span class="badge bg-primary" style="font-size: 0.72rem;">${paypalBadgeText}</span>
             </div>
             <small class="text-muted d-block mb-2" style="font-size: 0.8rem;">Pay with PayPal balance, Venmo, Debit/Credit Card or Pay Later:</small>
             <div id="paypal-smart-buttons-container"></div>
@@ -759,9 +783,10 @@
             }
           });
 
-          // Order Data Object
+          // Order Data Object (Prefixed TEST- outside production)
+          const orderPrefix = isSandbox ? 'TEST-' : 'LISA-';
           const orderData = {
-            order_id: 'LISA-' + Math.floor(100000 + Math.random() * 900000),
+            order_id: orderPrefix + Math.floor(100000 + Math.random() * 900000),
             paypal_txn_id: paypalInfo ? paypalInfo.transaction_id : null,
             cust_name: activeCustInfo.name,
             cust_email: activeCustInfo.email,
@@ -769,23 +794,9 @@
             cust_address: activeCustInfo.address,
             payment_method: paymentMethod,
             order_items: itemListFormatted,
-            total_amount: `$${subtotal.toFixed(2)} USD`
+            total_amount: `$${subtotal.toFixed(2)} USD`,
+            is_test_order: isSandbox
           };
-
-          // Send Order Notification Backup to Lisa's Inbox via Mailto / EmailJS
-          if (typeof emailjs !== 'undefined' && SHOP_CONFIG.EMAILJS_PUBLIC_KEY) {
-            emailjs.send(SHOP_CONFIG.EMAILJS_SERVICE_ID, SHOP_CONFIG.EMAILJS_TEMPLATE_ID, {
-              user_name: orderData.cust_name,
-              user_email: orderData.cust_email,
-              user_phone: orderData.cust_phone,
-              shipping_address: orderData.cust_address,
-              payment_method: orderData.payment_method,
-              paypal_txn_id: orderData.paypal_txn_id || 'N/A',
-              order_summary: orderData.order_items,
-              order_total: orderData.total_amount,
-              subject: `️ NEW ORDER #${orderData.order_id} - ${orderData.cust_name}`
-            }, SHOP_CONFIG.EMAILJS_PUBLIC_KEY).catch(err => console.error("EmailJS Order Error:", err));
-          }
 
           // Pre-formatted Text/WhatsApp message for instant customer dispatch to Lisa
           const smsText = encodeURIComponent(`Hi Lisa! I just placed Order #${orderData.order_id} on your site.\n\n` +
@@ -884,9 +895,8 @@
             } else {
               paymentInstructionHtml = `
                 <div class="p-3 bg-light rounded text-start mb-3 border border-primary" style="font-size: 0.9rem;">
-                  <strong style="color: #1b1614;"><i class="ri-paypal-line"></i> PayPal Direct Link:</strong><br>
-                  Complete <strong>${orderData.total_amount}</strong> payment at:<br>
-                  <a href="${SHOP_CONFIG.PAYPAL_ME_LINK}" target="_blank" class="btn btn-sm btn-primary mt-2 font-weight-bold w-100 py-2">Pay via PayPal (${SHOP_CONFIG.PAYPAL_ME_LINK})</a>
+                  <strong style="color: #1b1614;"><i class="ri-paypal-line"></i> Payment Confirmation:</strong><br>
+                  Order reference #${orderData.order_id} recorded for <strong>${orderData.total_amount}</strong>.
                 </div>
               `;
             }
@@ -960,11 +970,12 @@
           }
         });
 
-        // Render PayPal Live Smart Buttons into the checkout popup container
+        // Render PayPal Smart Buttons into the checkout popup container
         const paypalBtnContainer = document.getElementById('paypal-smart-buttons-container');
         if (paypalBtnContainer) {
           renderPayPalSmartButtons(paypalBtnContainer, validateInputs, (paypalInfo, custInfo) => {
-            processOrderDispatch('PayPal (Verified Live Payment)', paypalInfo, custInfo);
+            const label = isSandbox ? 'PayPal Sandbox (Test Order)' : 'PayPal (Verified Payment)';
+            processOrderDispatch(label, paypalInfo, custInfo);
           });
         }
 

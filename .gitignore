@@ -1,0 +1,8 @@
+# Generated Netlify build artifacts & ephemeral runtime context manifests
+dist/
+netlify/functions/_shared/build-context.json
+.netlify/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
