@@ -81,7 +81,8 @@ def test_suite():
         "netlify/functions/stripe-webhook.js",
         "netlify/functions/paypal-create-order.js",
         "netlify/functions/paypal-capture-order.js",
-        "netlify/functions/paypal-webhook.js"
+        "netlify/functions/paypal-webhook.js",
+        "netlify/functions/send-transactional-email.js"
     ]
     for fn in functions:
         check(os.path.isfile(fn), f"Serverless function '{fn}' exists")

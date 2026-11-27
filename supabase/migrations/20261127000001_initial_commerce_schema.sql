@@ -380,37 +380,92 @@ BEGIN
 
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 CREATE OR REPLACE FUNCTION public.finalize_inventory_deduction(
     p_order_id UUID
 )
-RETURNS VOID AS $$
+RETURNS JSONB AS $$
 DECLARE
     r RECORD;
+    v_has_active BOOLEAN := FALSE;
+    v_has_conflict BOOLEAN := FALSE;
+    v_conflict_details JSONB := '[]'::JSONB;
+    v_avail INT;
 BEGIN
-    FOR r IN (SELECT variant_id, quantity FROM public.inventory_reservations WHERE order_id = p_order_id AND status = 'active') LOOP
-        -- Lock row
-        PERFORM 1 FROM public.inventory WHERE variant_id = r.variant_id FOR UPDATE;
+    -- Check if active unexpired reservations exist
+    IF EXISTS (SELECT 1 FROM public.inventory_reservations WHERE order_id = p_order_id AND status = 'active') THEN
+        v_has_active := TRUE;
+        FOR r IN (SELECT id, variant_id, quantity FROM public.inventory_reservations WHERE order_id = p_order_id AND status = 'active') LOOP
+            PERFORM 1 FROM public.inventory WHERE variant_id = r.variant_id FOR UPDATE;
 
-        -- Decrement physical quantity and release reservation
-        UPDATE public.inventory
-        SET quantity = GREATEST(0, quantity - r.quantity),
-            reserved_quantity = GREATEST(0, reserved_quantity - r.quantity),
-            updated_at = timezone('utc', now())
-        WHERE variant_id = r.variant_id;
+            UPDATE public.inventory
+            SET quantity = GREATEST(0, quantity - r.quantity),
+                reserved_quantity = GREATEST(0, reserved_quantity - r.quantity),
+                updated_at = timezone('utc', now())
+            WHERE variant_id = r.variant_id;
 
-        -- Log movement
-        INSERT INTO public.inventory_movements (variant_id, movement_type, quantity_delta, reason)
-        VALUES (r.variant_id, 'sale', -r.quantity, 'Payment verified for order ' || p_order_id);
-    END LOOP;
+            INSERT INTO public.inventory_movements (variant_id, movement_type, quantity_delta, reason)
+            VALUES (r.variant_id, 'sale', -r.quantity, 'Payment verified for order ' || p_order_id);
 
-    -- Mark reservations completed
-    UPDATE public.inventory_reservations
-    SET status = 'completed'
-    WHERE order_id = p_order_id AND status = 'active';
+            UPDATE public.inventory_reservations
+            SET status = 'completed'
+            WHERE id = r.id;
+        END LOOP;
+
+        RETURN jsonb_build_object('success', true, 'status', 'completed_from_reservation');
+    ELSE
+        -- LATE PAYMENT RECOVERY: Reservation expired before payment webhook arrived
+        FOR r IN (SELECT variant_id, quantity, product_name_snapshot, shade_name_snapshot FROM public.order_items WHERE order_id = p_order_id) LOOP
+            PERFORM 1 FROM public.inventory WHERE variant_id = r.variant_id FOR UPDATE;
+
+            SELECT (quantity - reserved_quantity) INTO v_avail
+            FROM public.inventory
+            WHERE variant_id = r.variant_id;
+
+            IF v_avail >= r.quantity THEN
+                -- Physical stock still available: deduct cleanly
+                UPDATE public.inventory
+                SET quantity = quantity - r.quantity,
+                    updated_at = timezone('utc', now())
+                WHERE variant_id = r.variant_id;
+
+                INSERT INTO public.inventory_movements (variant_id, movement_type, quantity_delta, reason)
+                VALUES (r.variant_id, 'sale', -r.quantity, 'Late payment verified & stock recovered for order ' || p_order_id);
+            ELSE
+                -- Stock was sold to another customer during delay! Prevent negative inventory & flag conflict
+                v_has_conflict := TRUE;
+                v_conflict_details := v_conflict_details || jsonb_build_object(
+                    'variant_id', r.variant_id,
+                    'item', r.product_name_snapshot || ' (' || r.shade_name_snapshot || ')',
+                    'requested', r.quantity,
+                    'available', v_avail
+                );
+            END IF;
+        END LOOP;
+
+        IF v_has_conflict THEN
+            -- Flag order for merchant review and create immediate alert
+            UPDATE public.orders
+            SET fulfilment_status = 'unfulfilled',
+                internal_notes = COALESCE(internal_notes, '') || ' [STOCK CONFLICT: Late payment arrived after reservation expired. Stock insufficient. Requires merchant restock or refund.]'
+            WHERE id = p_order_id;
+
+            INSERT INTO public.notifications (type, title, message, related_entity_id)
+            VALUES (
+                'system_alert',
+                'URGENT: Late Payment Stock Conflict',
+                'Payment completed after checkout reservation expired, but inventory was already depleted. Review order details.',
+                p_order_id
+            );
+
+            RETURN jsonb_build_object('success', false, 'status', 'conflict_insufficient_stock', 'details', v_conflict_details);
+        ELSE
+            RETURN jsonb_build_object('success', true, 'status', 'completed_late_recovery');
+        END IF;
+    END IF;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 CREATE OR REPLACE FUNCTION public.release_expired_reservations()
 RETURNS INT AS $$
@@ -442,7 +497,7 @@ BEGIN
 
     RETURN v_released_count;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- ============================================================================
 -- 11. ROW LEVEL SECURITY (RLS) POLICIES
