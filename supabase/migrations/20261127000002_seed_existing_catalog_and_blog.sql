@@ -29,364 +29,364 @@ ON CONFLICT (slug) DO NOTHING;
 
 -- 2. Insert Products, Images, Variants, and Inventory
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'Candy Apple Lip Liner', 'candy-apple-lip-liner', 'Official Candy Apple Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CANDY-APPLE-LIP-LINER', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'Candy Apple Lip Liner', 'candy-apple-lip-liner', 'Official Candy Apple Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CANDY-APPLE-LIP-LINER', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000001', 'p1000000-0000-0000-0000-000000000001', 'assets/images/lisa/lip1 (13).jpeg', 'assets/images/lisa/lip1 (13).jpeg', 'Candy Apple Lip Liner', 0)
+VALUES ('f1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 'assets/images/lisa/lip1 (13).jpeg', 'assets/images/lisa/lip1 (13).jpeg', 'Candy Apple Lip Liner', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000001', 'p1000000-0000-0000-0000-000000000001', 'Candy Apple', '#a81c24', 'LN-CANDY-APPLE-LIP-LINER-VAR', 'assets/images/lisa/lip1 (13).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 'Candy Apple', '#a81c24', 'LN-CANDY-APPLE-LIP-LINER-VAR', 'assets/images/lisa/lip1 (13).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000001', 'v1000000-0000-0000-0000-000000000001', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000001', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', 'Honey Love Lip Liner', 'honey-love-lip-liner', 'Official Honey Love Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-HONEY-LOVE-LIP-LINER', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', 'Honey Love Lip Liner', 'honey-love-lip-liner', 'Official Honey Love Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-HONEY-LOVE-LIP-LINER', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000002', 'p1000000-0000-0000-0000-000000000002', 'assets/images/lisa/lip1 (8).jpeg', 'assets/images/lisa/lip1 (8).jpeg', 'Honey Love Lip Liner', 0)
+VALUES ('f1000000-0000-0000-0000-000000000002', 'd1000000-0000-0000-0000-000000000002', 'assets/images/lisa/lip1 (8).jpeg', 'assets/images/lisa/lip1 (8).jpeg', 'Honey Love Lip Liner', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000002', 'p1000000-0000-0000-0000-000000000002', 'Honey Love', '#d88f8a', 'LN-HONEY-LOVE-LIP-LINER-VAR', 'assets/images/lisa/lip1 (8).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000002', 'd1000000-0000-0000-0000-000000000002', 'Honey Love', '#d88f8a', 'LN-HONEY-LOVE-LIP-LINER-VAR', 'assets/images/lisa/lip1 (8).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000002', 'v1000000-0000-0000-0000-000000000002', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', 'Narcissist Lip Liner', 'narcissist-lip-liner', 'Official Narcissist Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-NARCISSIST-LIP-LINER', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', 'Narcissist Lip Liner', 'narcissist-lip-liner', 'Official Narcissist Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-NARCISSIST-LIP-LINER', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000003', 'p1000000-0000-0000-0000-000000000003', 'assets/images/lisa/lip1 (10).jpeg', 'assets/images/lisa/lip1 (10).jpeg', 'Narcissist Lip Liner', 0)
+VALUES ('f1000000-0000-0000-0000-000000000003', 'd1000000-0000-0000-0000-000000000003', 'assets/images/lisa/lip1 (10).jpeg', 'assets/images/lisa/lip1 (10).jpeg', 'Narcissist Lip Liner', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000003', 'p1000000-0000-0000-0000-000000000003', 'Narcissist', '#6e473b', 'LN-NARCISSIST-LIP-LINER-VAR', 'assets/images/lisa/lip1 (10).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000003', 'd1000000-0000-0000-0000-000000000003', 'Narcissist', '#6e473b', 'LN-NARCISSIST-LIP-LINER-VAR', 'assets/images/lisa/lip1 (10).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000003', 'v1000000-0000-0000-0000-000000000003', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000003', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000004', 'c1000000-0000-0000-0000-000000000001', 'Cupids Bow Lip Liner', 'cupids-bow-lip-liner', 'Official Cupids Bow Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CUPIDS-BOW-LIP-LINER', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000004', 'c1000000-0000-0000-0000-000000000001', 'Cupids Bow Lip Liner', 'cupids-bow-lip-liner', 'Official Cupids Bow Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CUPIDS-BOW-LIP-LINER', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000004', 'p1000000-0000-0000-0000-000000000004', 'assets/images/lisa/lip1 (8).jpeg', 'assets/images/lisa/lip1 (8).jpeg', 'Cupids Bow Lip Liner', 0)
+VALUES ('f1000000-0000-0000-0000-000000000004', 'd1000000-0000-0000-0000-000000000004', 'assets/images/lisa/lip1 (8).jpeg', 'assets/images/lisa/lip1 (8).jpeg', 'Cupids Bow Lip Liner', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000004', 'p1000000-0000-0000-0000-000000000004', 'Cupids Bow', '#d88f8a', 'LN-CUPIDS-BOW-LIP-LINER-VAR', 'assets/images/lisa/lip1 (8).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000004', 'd1000000-0000-0000-0000-000000000004', 'Cupids Bow', '#d88f8a', 'LN-CUPIDS-BOW-LIP-LINER-VAR', 'assets/images/lisa/lip1 (8).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000004', 'v1000000-0000-0000-0000-000000000004', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000004', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000001', 'Chestnut Lip Liner', 'chestnut-lip-liner', 'Official Chestnut Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CHESTNUT-LIP-LINER', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000001', 'Chestnut Lip Liner', 'chestnut-lip-liner', 'Official Chestnut Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CHESTNUT-LIP-LINER', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000005', 'p1000000-0000-0000-0000-000000000005', 'assets/images/lisa/lip1 (12).jpeg', 'assets/images/lisa/lip1 (12).jpeg', 'Chestnut Lip Liner', 0)
+VALUES ('f1000000-0000-0000-0000-000000000005', 'd1000000-0000-0000-0000-000000000005', 'assets/images/lisa/lip1 (12).jpeg', 'assets/images/lisa/lip1 (12).jpeg', 'Chestnut Lip Liner', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000005', 'p1000000-0000-0000-0000-000000000005', 'Chestnut', '#5c3a21', 'LN-CHESTNUT-LIP-LINER-VAR', 'assets/images/lisa/lip1 (12).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000005', 'd1000000-0000-0000-0000-000000000005', 'Chestnut', '#5c3a21', 'LN-CHESTNUT-LIP-LINER-VAR', 'assets/images/lisa/lip1 (12).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000005', 'v1000000-0000-0000-0000-000000000005', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000005', 'e1000000-0000-0000-0000-000000000005', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000006', 'c1000000-0000-0000-0000-000000000003', 'Strawberry Rose Lip Gloss', 'strawberry-rose', 'Official Strawberry Rose Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-STRAWBERRY-ROSE', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000006', 'c1000000-0000-0000-0000-000000000003', 'Strawberry Rose Lip Gloss', 'strawberry-rose', 'Official Strawberry Rose Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-STRAWBERRY-ROSE', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000006', 'p1000000-0000-0000-0000-000000000006', 'assets/images/lisa/lip1 (1).jpeg', 'assets/images/lisa/lip1 (1).jpeg', 'Strawberry Rose Lip Gloss', 0)
+VALUES ('f1000000-0000-0000-0000-000000000006', 'd1000000-0000-0000-0000-000000000006', 'assets/images/lisa/lip1 (1).jpeg', 'assets/images/lisa/lip1 (1).jpeg', 'Strawberry Rose Lip Gloss', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000006', 'p1000000-0000-0000-0000-000000000006', 'Strawberry Rose', '#e05a76', 'LN-STRAWBERRY-ROSE-VAR', 'assets/images/lisa/lip1 (1).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000006', 'd1000000-0000-0000-0000-000000000006', 'Strawberry Rose', '#e05a76', 'LN-STRAWBERRY-ROSE-VAR', 'assets/images/lisa/lip1 (1).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000006', 'v1000000-0000-0000-0000-000000000006', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000006', 'e1000000-0000-0000-0000-000000000006', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000007', 'c1000000-0000-0000-0000-000000000003', 'Maple Lip Gloss', 'maple', 'Official Maple Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-MAPLE', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000007', 'c1000000-0000-0000-0000-000000000003', 'Maple Lip Gloss', 'maple', 'Official Maple Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-MAPLE', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000007', 'p1000000-0000-0000-0000-000000000007', 'assets/images/lisa/lip1 (6).jpeg', 'assets/images/lisa/lip1 (6).jpeg', 'Maple Lip Gloss', 0)
+VALUES ('f1000000-0000-0000-0000-000000000007', 'd1000000-0000-0000-0000-000000000007', 'assets/images/lisa/lip1 (6).jpeg', 'assets/images/lisa/lip1 (6).jpeg', 'Maple Lip Gloss', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000007', 'p1000000-0000-0000-0000-000000000007', 'Maple', '#94462c', 'LN-MAPLE-VAR', 'assets/images/lisa/lip1 (6).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000007', 'd1000000-0000-0000-0000-000000000007', 'Maple', '#94462c', 'LN-MAPLE-VAR', 'assets/images/lisa/lip1 (6).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000007', 'v1000000-0000-0000-0000-000000000007', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000007', 'e1000000-0000-0000-0000-000000000007', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000008', 'c1000000-0000-0000-0000-000000000003', 'Caramel Lip Gloss', 'caramel', 'Official Caramel Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CARAMEL', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000008', 'c1000000-0000-0000-0000-000000000003', 'Caramel Lip Gloss', 'caramel', 'Official Caramel Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CARAMEL', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000008', 'p1000000-0000-0000-0000-000000000008', 'assets/images/lisa/lip1 (7).jpeg', 'assets/images/lisa/lip1 (7).jpeg', 'Caramel Lip Gloss', 0)
+VALUES ('f1000000-0000-0000-0000-000000000008', 'd1000000-0000-0000-0000-000000000008', 'assets/images/lisa/lip1 (7).jpeg', 'assets/images/lisa/lip1 (7).jpeg', 'Caramel Lip Gloss', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000008', 'p1000000-0000-0000-0000-000000000008', 'Caramel', '#c7834e', 'LN-CARAMEL-VAR', 'assets/images/lisa/lip1 (7).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000008', 'd1000000-0000-0000-0000-000000000008', 'Caramel', '#c7834e', 'LN-CARAMEL-VAR', 'assets/images/lisa/lip1 (7).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000008', 'v1000000-0000-0000-0000-000000000008', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000008', 'e1000000-0000-0000-0000-000000000008', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000009', 'c1000000-0000-0000-0000-000000000002', 'Ruby Red Lipstick', 'ruby-red', 'Official Ruby Red Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-RUBY-RED', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000009', 'c1000000-0000-0000-0000-000000000002', 'Ruby Red Lipstick', 'ruby-red', 'Official Ruby Red Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-RUBY-RED', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000009', 'p1000000-0000-0000-0000-000000000009', 'assets/images/lisa/lip1 (3).jpeg', 'assets/images/lisa/lip1 (3).jpeg', 'Ruby Red Lipstick', 0)
+VALUES ('f1000000-0000-0000-0000-000000000009', 'd1000000-0000-0000-0000-000000000009', 'assets/images/lisa/lip1 (3).jpeg', 'assets/images/lisa/lip1 (3).jpeg', 'Ruby Red Lipstick', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000009', 'p1000000-0000-0000-0000-000000000009', 'Ruby Red', '#c91a3c', 'LN-RUBY-RED-VAR', 'assets/images/lisa/lip1 (3).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000009', 'd1000000-0000-0000-0000-000000000009', 'Ruby Red', '#c91a3c', 'LN-RUBY-RED-VAR', 'assets/images/lisa/lip1 (3).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000009', 'v1000000-0000-0000-0000-000000000009', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000009', 'e1000000-0000-0000-0000-000000000009', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000010', 'c1000000-0000-0000-0000-000000000002', 'Sand Lipstick', 'sand', 'Official Sand Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-SAND', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000010', 'c1000000-0000-0000-0000-000000000002', 'Sand Lipstick', 'sand', 'Official Sand Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-SAND', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000010', 'p1000000-0000-0000-0000-000000000010', 'assets/images/lisa/lip1 (7).jpeg', 'assets/images/lisa/lip1 (7).jpeg', 'Sand Lipstick', 0)
+VALUES ('f1000000-0000-0000-0000-000000000010', 'd1000000-0000-0000-0000-000000000010', 'assets/images/lisa/lip1 (7).jpeg', 'assets/images/lisa/lip1 (7).jpeg', 'Sand Lipstick', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000010', 'p1000000-0000-0000-0000-000000000010', 'Sand', '#d4a373', 'LN-SAND-VAR', 'assets/images/lisa/lip1 (7).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000010', 'd1000000-0000-0000-0000-000000000010', 'Sand', '#d4a373', 'LN-SAND-VAR', 'assets/images/lisa/lip1 (7).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000010', 'v1000000-0000-0000-0000-000000000010', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000010', 'e1000000-0000-0000-0000-000000000010', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000011', 'c1000000-0000-0000-0000-000000000002', 'Lilac Lipstick', 'lilac', 'Official Lilac Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-LILAC', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000011', 'c1000000-0000-0000-0000-000000000002', 'Lilac Lipstick', 'lilac', 'Official Lilac Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-LILAC', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000011', 'p1000000-0000-0000-0000-000000000011', 'assets/images/lisa/lip1 (4).jpeg', 'assets/images/lisa/lip1 (4).jpeg', 'Lilac Lipstick', 0)
+VALUES ('f1000000-0000-0000-0000-000000000011', 'd1000000-0000-0000-0000-000000000011', 'assets/images/lisa/lip1 (4).jpeg', 'assets/images/lisa/lip1 (4).jpeg', 'Lilac Lipstick', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000011', 'p1000000-0000-0000-0000-000000000011', 'Lilac', '#c8a2c8', 'LN-LILAC-VAR', 'assets/images/lisa/lip1 (4).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000011', 'd1000000-0000-0000-0000-000000000011', 'Lilac', '#c8a2c8', 'LN-LILAC-VAR', 'assets/images/lisa/lip1 (4).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000011', 'v1000000-0000-0000-0000-000000000011', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000011', 'e1000000-0000-0000-0000-000000000011', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000012', 'c1000000-0000-0000-0000-000000000002', 'Scarlet Lipstick', 'scarlet', 'Official Scarlet Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-SCARLET', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000012', 'c1000000-0000-0000-0000-000000000002', 'Scarlet Lipstick', 'scarlet', 'Official Scarlet Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-SCARLET', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000012', 'p1000000-0000-0000-0000-000000000012', 'assets/images/lisa/lip1 (11).jpeg', 'assets/images/lisa/lip1 (11).jpeg', 'Scarlet Lipstick', 0)
+VALUES ('f1000000-0000-0000-0000-000000000012', 'd1000000-0000-0000-0000-000000000012', 'assets/images/lisa/lip1 (11).jpeg', 'assets/images/lisa/lip1 (11).jpeg', 'Scarlet Lipstick', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000012', 'p1000000-0000-0000-0000-000000000012', 'Scarlet', '#d1001c', 'LN-SCARLET-VAR', 'assets/images/lisa/lip1 (11).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000012', 'd1000000-0000-0000-0000-000000000012', 'Scarlet', '#d1001c', 'LN-SCARLET-VAR', 'assets/images/lisa/lip1 (11).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000012', 'v1000000-0000-0000-0000-000000000012', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000012', 'e1000000-0000-0000-0000-000000000012', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000013', 'c1000000-0000-0000-0000-000000000002', 'Unbutton Lipstick', 'unbutton', 'Official Unbutton Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-UNBUTTON', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000013', 'c1000000-0000-0000-0000-000000000002', 'Unbutton Lipstick', 'unbutton', 'Official Unbutton Lipstick by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-UNBUTTON', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000013', 'p1000000-0000-0000-0000-000000000013', 'assets/images/lisa/lip1 (6).jpeg', 'assets/images/lisa/lip1 (6).jpeg', 'Unbutton Lipstick', 0)
+VALUES ('f1000000-0000-0000-0000-000000000013', 'd1000000-0000-0000-0000-000000000013', 'assets/images/lisa/lip1 (6).jpeg', 'assets/images/lisa/lip1 (6).jpeg', 'Unbutton Lipstick', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000013', 'p1000000-0000-0000-0000-000000000013', 'Unbutton', '#b5654d', 'LN-UNBUTTON-VAR', 'assets/images/lisa/lip1 (6).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000013', 'd1000000-0000-0000-0000-000000000013', 'Unbutton', '#b5654d', 'LN-UNBUTTON-VAR', 'assets/images/lisa/lip1 (6).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000013', 'v1000000-0000-0000-0000-000000000013', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000013', 'e1000000-0000-0000-0000-000000000013', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000014', 'c1000000-0000-0000-0000-000000000004', 'Lip Oils Collection', 'lip-oils', 'Official Lip Oils Collection by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-LIP-OILS', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000014', 'c1000000-0000-0000-0000-000000000004', 'Lip Oils Collection', 'lip-oils', 'Official Lip Oils Collection by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-LIP-OILS', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000014', 'p1000000-0000-0000-0000-000000000014', 'assets/images/lisa/lip1 (9).jpeg', 'assets/images/lisa/lip1 (9).jpeg', 'Lip Oils Collection', 0)
+VALUES ('f1000000-0000-0000-0000-000000000014', 'd1000000-0000-0000-0000-000000000014', 'assets/images/lisa/lip1 (9).jpeg', 'assets/images/lisa/lip1 (9).jpeg', 'Lip Oils Collection', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000014', 'p1000000-0000-0000-0000-000000000014', 'Lip Oils', '#f5a3b7', 'LN-LIP-OILS-VAR', 'assets/images/lisa/lip1 (9).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000014', 'd1000000-0000-0000-0000-000000000014', 'Lip Oils', '#f5a3b7', 'LN-LIP-OILS-VAR', 'assets/images/lisa/lip1 (9).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000014', 'v1000000-0000-0000-0000-000000000014', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000014', 'e1000000-0000-0000-0000-000000000014', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000015', 'c1000000-0000-0000-0000-000000000003', 'Berry Sweet Lip Gloss', 'berry-sweet', 'Official Berry Sweet Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-BERRY-SWEET', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000015', 'c1000000-0000-0000-0000-000000000003', 'Berry Sweet Lip Gloss', 'berry-sweet', 'Official Berry Sweet Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-BERRY-SWEET', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000015', 'p1000000-0000-0000-0000-000000000015', 'assets/images/lisa/lip1 (2).jpeg', 'assets/images/lisa/lip1 (2).jpeg', 'Berry Sweet Lip Gloss', 0)
+VALUES ('f1000000-0000-0000-0000-000000000015', 'd1000000-0000-0000-0000-000000000015', 'assets/images/lisa/lip1 (2).jpeg', 'assets/images/lisa/lip1 (2).jpeg', 'Berry Sweet Lip Gloss', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000015', 'p1000000-0000-0000-0000-000000000015', 'Berry Sweet', '#b02a5b', 'LN-BERRY-SWEET-VAR', 'assets/images/lisa/lip1 (2).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000015', 'd1000000-0000-0000-0000-000000000015', 'Berry Sweet', '#b02a5b', 'LN-BERRY-SWEET-VAR', 'assets/images/lisa/lip1 (2).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000015', 'v1000000-0000-0000-0000-000000000015', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000015', 'e1000000-0000-0000-0000-000000000015', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000016', 'c1000000-0000-0000-0000-000000000003', 'Roxanne Lip Gloss', 'roxanne', 'Official Roxanne Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-ROXANNE', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000016', 'c1000000-0000-0000-0000-000000000003', 'Roxanne Lip Gloss', 'roxanne', 'Official Roxanne Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-ROXANNE', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000016', 'p1000000-0000-0000-0000-000000000016', 'assets/images/lisa/lip1 (3).jpeg', 'assets/images/lisa/lip1 (3).jpeg', 'Roxanne Lip Gloss', 0)
+VALUES ('f1000000-0000-0000-0000-000000000016', 'd1000000-0000-0000-0000-000000000016', 'assets/images/lisa/lip1 (3).jpeg', 'assets/images/lisa/lip1 (3).jpeg', 'Roxanne Lip Gloss', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000016', 'p1000000-0000-0000-0000-000000000016', 'Roxanne', '#c91a3c', 'LN-ROXANNE-VAR', 'assets/images/lisa/lip1 (3).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000016', 'd1000000-0000-0000-0000-000000000016', 'Roxanne', '#c91a3c', 'LN-ROXANNE-VAR', 'assets/images/lisa/lip1 (3).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000016', 'v1000000-0000-0000-0000-000000000016', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000016', 'e1000000-0000-0000-0000-000000000016', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000017', 'c1000000-0000-0000-0000-000000000003', 'Pink Satin Lip Gloss', 'pink-satin', 'Official Pink Satin Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-PINK-SATIN', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000017', 'c1000000-0000-0000-0000-000000000003', 'Pink Satin Lip Gloss', 'pink-satin', 'Official Pink Satin Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-PINK-SATIN', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000017', 'p1000000-0000-0000-0000-000000000017', 'assets/images/lisa/lip1 (4).jpeg', 'assets/images/lisa/lip1 (4).jpeg', 'Pink Satin Lip Gloss', 0)
+VALUES ('f1000000-0000-0000-0000-000000000017', 'd1000000-0000-0000-0000-000000000017', 'assets/images/lisa/lip1 (4).jpeg', 'assets/images/lisa/lip1 (4).jpeg', 'Pink Satin Lip Gloss', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000017', 'p1000000-0000-0000-0000-000000000017', 'Pink Satin', '#f497b6', 'LN-PINK-SATIN-VAR', 'assets/images/lisa/lip1 (4).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000017', 'd1000000-0000-0000-0000-000000000017', 'Pink Satin', '#f497b6', 'LN-PINK-SATIN-VAR', 'assets/images/lisa/lip1 (4).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000017', 'v1000000-0000-0000-0000-000000000017', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000017', 'e1000000-0000-0000-0000-000000000017', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000018', 'c1000000-0000-0000-0000-000000000003', 'Frost Lip Gloss', 'frost', 'Official Frost Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-FROST', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000018', 'c1000000-0000-0000-0000-000000000003', 'Frost Lip Gloss', 'frost', 'Official Frost Lip Gloss by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-FROST', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000018', 'p1000000-0000-0000-0000-000000000018', 'assets/images/lisa/lip1 (5).jpeg', 'assets/images/lisa/lip1 (5).jpeg', 'Frost Lip Gloss', 0)
+VALUES ('f1000000-0000-0000-0000-000000000018', 'd1000000-0000-0000-0000-000000000018', 'assets/images/lisa/lip1 (5).jpeg', 'assets/images/lisa/lip1 (5).jpeg', 'Frost Lip Gloss', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000018', 'p1000000-0000-0000-0000-000000000018', 'Frost', '#f7e8f0', 'LN-FROST-VAR', 'assets/images/lisa/lip1 (5).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000018', 'd1000000-0000-0000-0000-000000000018', 'Frost', '#f7e8f0', 'LN-FROST-VAR', 'assets/images/lisa/lip1 (5).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000018', 'v1000000-0000-0000-0000-000000000018', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000018', 'e1000000-0000-0000-0000-000000000018', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000019', 'c1000000-0000-0000-0000-000000000002', 'Glosses &amp; Lipsticks &amp; Lip Oil Set', 'glosses-lipsticks-oil-set', 'Official Glosses &amp; Lipsticks &amp; Lip Oil Set by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-GLOSSES-LIPSTICKS-OIL-SET', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000019', 'c1000000-0000-0000-0000-000000000002', 'Glosses &amp; Lipsticks &amp; Lip Oil Set', 'glosses-lipsticks-oil-set', 'Official Glosses &amp; Lipsticks &amp; Lip Oil Set by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-GLOSSES-LIPSTICKS-OIL-SET', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000019', 'p1000000-0000-0000-0000-000000000019', 'assets/images/lisa/lip1 (12).jpeg', 'assets/images/lisa/lip1 (12).jpeg', 'Glosses &amp; Lipsticks &amp; Lip Oil Set', 0)
+VALUES ('f1000000-0000-0000-0000-000000000019', 'd1000000-0000-0000-0000-000000000019', 'assets/images/lisa/lip1 (12).jpeg', 'assets/images/lisa/lip1 (12).jpeg', 'Glosses &amp; Lipsticks &amp; Lip Oil Set', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000019', 'p1000000-0000-0000-0000-000000000019', 'Deluxe Bundle Set', '#c91a3c', 'LN-GLOSSES-LIPSTICKS-OIL-SET-VAR', 'assets/images/lisa/lip1 (12).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000019', 'd1000000-0000-0000-0000-000000000019', 'Deluxe Bundle Set', '#c91a3c', 'LN-GLOSSES-LIPSTICKS-OIL-SET-VAR', 'assets/images/lisa/lip1 (12).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000019', 'v1000000-0000-0000-0000-000000000019', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000019', 'e1000000-0000-0000-0000-000000000019', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000020', 'c1000000-0000-0000-0000-000000000001', 'Ultimate Lip Liners Collection', 'ultimate-lip-liners', 'Official Ultimate Lip Liners Collection by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-ULTIMATE-LIP-LINERS', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000020', 'c1000000-0000-0000-0000-000000000001', 'Ultimate Lip Liners Collection', 'ultimate-lip-liners', 'Official Ultimate Lip Liners Collection by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-ULTIMATE-LIP-LINERS', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000020', 'p1000000-0000-0000-0000-000000000020', 'assets/images/lisa/lip1 (10).jpeg', 'assets/images/lisa/lip1 (10).jpeg', 'Ultimate Lip Liners Collection', 0)
+VALUES ('f1000000-0000-0000-0000-000000000020', 'd1000000-0000-0000-0000-000000000020', 'assets/images/lisa/lip1 (10).jpeg', 'assets/images/lisa/lip1 (10).jpeg', 'Ultimate Lip Liners Collection', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000020', 'p1000000-0000-0000-0000-000000000020', 'Ultimate Liners Set', '#a81c24', 'LN-ULTIMATE-LIP-LINERS-VAR', 'assets/images/lisa/lip1 (10).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000020', 'd1000000-0000-0000-0000-000000000020', 'Ultimate Liners Set', '#a81c24', 'LN-ULTIMATE-LIP-LINERS-VAR', 'assets/images/lisa/lip1 (10).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000020', 'v1000000-0000-0000-0000-000000000020', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000020', 'e1000000-0000-0000-0000-000000000020', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000021', 'c1000000-0000-0000-0000-000000000001', 'Cupids Bow - Lip Liner', 'cupids-bow-lip-liner-2', 'Official Cupids Bow - Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CUPIDS-BOW-LIP-LINER-2', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000021', 'c1000000-0000-0000-0000-000000000001', 'Cupids Bow - Lip Liner', 'cupids-bow-lip-liner-2', 'Official Cupids Bow - Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-CUPIDS-BOW-LIP-LINER-2', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000021', 'p1000000-0000-0000-0000-000000000021', 'assets/images/lisa/lip1 (8).jpeg', 'assets/images/lisa/lip1 (8).jpeg', 'Cupids Bow - Lip Liner', 0)
+VALUES ('f1000000-0000-0000-0000-000000000021', 'd1000000-0000-0000-0000-000000000021', 'assets/images/lisa/lip1 (8).jpeg', 'assets/images/lisa/lip1 (8).jpeg', 'Cupids Bow - Lip Liner', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000021', 'p1000000-0000-0000-0000-000000000021', 'Cupids Bow', '#d88f8a', 'LN-CUPIDS-BOW-LIP-LINER-2-VAR', 'assets/images/lisa/lip1 (8).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000021', 'd1000000-0000-0000-0000-000000000021', 'Cupids Bow', '#d88f8a', 'LN-CUPIDS-BOW-LIP-LINER-2-VAR', 'assets/images/lisa/lip1 (8).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000021', 'v1000000-0000-0000-0000-000000000021', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000021', 'e1000000-0000-0000-0000-000000000021', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000022', 'c1000000-0000-0000-0000-000000000001', 'Ultimate Lip Liner Narcissist', 'ultimate-lip-liner-narcissist', 'Official Ultimate Lip Liner Narcissist by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-ULTIMATE-LIP-LINER-NARCISSIST', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000022', 'c1000000-0000-0000-0000-000000000001', 'Ultimate Lip Liner Narcissist', 'ultimate-lip-liner-narcissist', 'Official Ultimate Lip Liner Narcissist by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-ULTIMATE-LIP-LINER-NARCISSIST', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000022', 'p1000000-0000-0000-0000-000000000022', 'assets/images/lisa/lip1 (10).jpeg', 'assets/images/lisa/lip1 (10).jpeg', 'Ultimate Lip Liner Narcissist', 0)
+VALUES ('f1000000-0000-0000-0000-000000000022', 'd1000000-0000-0000-0000-000000000022', 'assets/images/lisa/lip1 (10).jpeg', 'assets/images/lisa/lip1 (10).jpeg', 'Ultimate Lip Liner Narcissist', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000022', 'p1000000-0000-0000-0000-000000000022', 'Narcissist', '#6e473b', 'LN-ULTIMATE-LIP-LINER-NARCISSIST-VAR', 'assets/images/lisa/lip1 (10).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000022', 'd1000000-0000-0000-0000-000000000022', 'Narcissist', '#6e473b', 'LN-ULTIMATE-LIP-LINER-NARCISSIST-VAR', 'assets/images/lisa/lip1 (10).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000022', 'v1000000-0000-0000-0000-000000000022', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000022', 'e1000000-0000-0000-0000-000000000022', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000023', 'c1000000-0000-0000-0000-000000000001', 'Ultimate Lip Liner', 'ultimate-lip-liner', 'Official Ultimate Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-ULTIMATE-LIP-LINER', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000023', 'c1000000-0000-0000-0000-000000000001', 'Ultimate Lip Liner', 'ultimate-lip-liner', 'Official Ultimate Lip Liner by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-ULTIMATE-LIP-LINER', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000023', 'p1000000-0000-0000-0000-000000000023', 'assets/images/lisa/lip1 (13).jpeg', 'assets/images/lisa/lip1 (13).jpeg', 'Ultimate Lip Liner', 0)
+VALUES ('f1000000-0000-0000-0000-000000000023', 'd1000000-0000-0000-0000-000000000023', 'assets/images/lisa/lip1 (13).jpeg', 'assets/images/lisa/lip1 (13).jpeg', 'Ultimate Lip Liner', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000023', 'p1000000-0000-0000-0000-000000000023', 'Ultimate Liner', '#a81c24', 'LN-ULTIMATE-LIP-LINER-VAR', 'assets/images/lisa/lip1 (13).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000023', 'd1000000-0000-0000-0000-000000000023', 'Ultimate Liner', '#a81c24', 'LN-ULTIMATE-LIP-LINER-VAR', 'assets/images/lisa/lip1 (13).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000023', 'v1000000-0000-0000-0000-000000000023', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000023', 'e1000000-0000-0000-0000-000000000023', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 INSERT INTO public.products (id, category_id, name, slug, description, price_cents, sale_price_cents, sku, status, is_featured)
-VALUES ('p1000000-0000-0000-0000-000000000024', 'c1000000-0000-0000-0000-000000000004', 'Glass Slippers - Lip Oils', 'glass-slippers-lip-oils', 'Official Glass Slippers - Lip Oils by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-GLASS-SLIPPERS-LIP-OILS', 'published', true)
+VALUES ('d1000000-0000-0000-0000-000000000024', 'c1000000-0000-0000-0000-000000000004', 'Glass Slippers - Lip Oils', 'glass-slippers-lip-oils', 'Official Glass Slippers - Lip Oils by Lisa Nicole. Formulated for high-impact beauty and long-wearing comfort.', 1000, 700, 'LN-GLASS-SLIPPERS-LIP-OILS', 'published', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.product_images (id, product_id, storage_path, public_url, alt_text, position)
-VALUES ('m1000000-0000-0000-0000-000000000024', 'p1000000-0000-0000-0000-000000000024', 'assets/images/lisa/lip1 (9).jpeg', 'assets/images/lisa/lip1 (9).jpeg', 'Glass Slippers - Lip Oils', 0)
+VALUES ('f1000000-0000-0000-0000-000000000024', 'd1000000-0000-0000-0000-000000000024', 'assets/images/lisa/lip1 (9).jpeg', 'assets/images/lisa/lip1 (9).jpeg', 'Glass Slippers - Lip Oils', 0)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.product_variants (id, product_id, shade_name, color_hex, sku, image_url)
-VALUES ('v1000000-0000-0000-0000-000000000024', 'p1000000-0000-0000-0000-000000000024', 'Glass Slippers', '#ffffff', 'LN-GLASS-SLIPPERS-LIP-OILS-VAR', 'assets/images/lisa/lip1 (9).jpeg')
+VALUES ('e1000000-0000-0000-0000-000000000024', 'd1000000-0000-0000-0000-000000000024', 'Glass Slippers', '#ffffff', 'LN-GLASS-SLIPPERS-LIP-OILS-VAR', 'assets/images/lisa/lip1 (9).jpeg')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.inventory (id, variant_id, quantity, reserved_quantity, low_stock_threshold)
-VALUES ('i1000000-0000-0000-0000-000000000024', 'v1000000-0000-0000-0000-000000000024', 30, 0, 5)
+VALUES ('01000000-0000-0000-0000-000000000024', 'e1000000-0000-0000-0000-000000000024', 30, 0, 5)
 ON CONFLICT (variant_id) DO NOTHING;
 
 -- 3. Insert Blog Categories
