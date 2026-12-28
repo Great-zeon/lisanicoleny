@@ -1,3 +1,4 @@
+const { checkoutUnavailable, sandboxQuote } = require('./_shared/checkout-availability');
 /**
  * Netlify Serverless Function: Authoritative PayPal Order Capture
  * Endpoint: POST /.netlify/functions/paypal-capture-order
@@ -39,13 +40,9 @@ exports.handler = async function (event, context) {
     requirePayPal: true,
     requireSupabase: true
   });
-  if (!guard.ok) {
-    return {
-      statusCode: guard.statusCode,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: guard.error })
-    };
-  }
+  if (!guard.ok) return checkoutUnavailable(guard.statusCode);
+
+  if (!sandboxQuote(guard, 0)) return checkoutUnavailable();
 
   try {
     const { orderID } = JSON.parse(event.body || '{}');

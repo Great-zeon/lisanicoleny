@@ -7,6 +7,16 @@
 (function () {
   'use strict';
 
+  // HTML Escaping Helper
+  function escapeHtml(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   // State
   const AdminState = {
     currentUser: null,
@@ -16,90 +26,35 @@
     orders: [],
     customers: [],
     blogPosts: [],
+    notifications: [],
     settings: {
       merchant_email: 'Lisanicolenyllc@gmail.com',
       merchant_phone: '+1 (888) 275-1633',
-      shipping_rate: 5.00,
-      free_shipping_threshold: 50.00,
-      announcement: 'Express Delivery Available in Charlotte NC, Atlanta, Long Island & NYC'
+      shipping_rate: null,
+      free_shipping_threshold: null,
+      announcement: ''
     }
   };
-
-  // Seed Data fallback initialized from verified catalog
-  const SEED_PRODUCTS = [
-    { id: 'candy-apple-lip-liner', name: 'Candy Apple Lip Liner', category: 'lip-liners', price: 7.00, orig_price: 10.00, sku: 'LN-CAL-01', status: 'published', shade: 'Candy Apple', color: '#a81c24', image: '../assets/images/lisa/lip1 (13).jpeg', stock: 24, reserved: 0 },
-    { id: 'honey-love-lip-liner', name: 'Honey Love Lip Liner', category: 'lip-liners', price: 7.00, orig_price: 10.00, sku: 'LN-HLL-02', status: 'published', shade: 'Honey Love', color: '#d27d56', image: '../assets/images/lisa/lip1 (8).jpeg', stock: 18, reserved: 0 },
-    { id: 'narcissist-lip-liner', name: 'Narcissist Lip Liner', category: 'lip-liners', price: 7.00, orig_price: 10.00, sku: 'LN-NAR-03', status: 'published', shade: 'Narcissist', color: '#883a42', image: '../assets/images/lisa/lip1 (10).jpeg', stock: 12, reserved: 0 },
-    { id: 'cupids-bow-lip-liner', name: 'Cupids Bow Lip Liner', category: 'lip-liners', price: 7.00, orig_price: 10.00, sku: 'LN-CBL-04', status: 'published', shade: 'Cupids Bow', color: '#b94e48', image: '../assets/images/lisa/lip1 (8).jpeg', stock: 3, reserved: 0 }, // Low stock test
-    { id: 'chestnut-lip-liner', name: 'Chestnut Lip Liner', category: 'lip-liners', price: 7.00, orig_price: 10.00, sku: 'LN-CHL-05', status: 'published', shade: 'Chestnut', color: '#53281e', image: '../assets/images/lisa/lip1 (12).jpeg', stock: 15, reserved: 0 },
-    { id: 'strawberry-rose', name: 'Strawberry Rose Lip Gloss', category: 'lip-glosses', price: 7.00, orig_price: 10.00, sku: 'LN-SRG-06', status: 'published', shade: 'Strawberry Rose', color: '#e0627c', image: '../assets/images/lisa/lip1 (1).jpeg', stock: 35, reserved: 0 },
-    { id: 'maple', name: 'Maple Lip Gloss', category: 'lip-glosses', price: 7.00, orig_price: 10.00, sku: 'LN-MLG-07', status: 'published', shade: 'Maple', color: '#9e4732', image: '../assets/images/lisa/lip1 (6).jpeg', stock: 20, reserved: 0 },
-    { id: 'caramel', name: 'Caramel Lip Gloss', category: 'lip-glosses', price: 7.00, orig_price: 10.00, sku: 'LN-CLG-08', status: 'published', shade: 'Caramel', color: '#b66a41', image: '../assets/images/lisa/lip1 (7).jpeg', stock: 22, reserved: 0 },
-    { id: 'ruby-red', name: 'Ruby Red Lipstick', category: 'lipsticks', price: 7.00, orig_price: 10.00, sku: 'LN-RRL-09', status: 'published', shade: 'Ruby Red', color: '#c4152a', image: '../assets/images/lisa/lip1 (3).jpeg', stock: 14, reserved: 0 },
-    { id: 'sand', name: 'Sand Lipstick', category: 'lipsticks', price: 7.00, orig_price: 10.00, sku: 'LN-SNL-10', status: 'published', shade: 'Sand', color: '#c99a7a', image: '../assets/images/lisa/lip1 (7).jpeg', stock: 2, reserved: 0 }, // Low stock test
-    { id: 'lilac', name: 'Lilac Lipstick', category: 'lipsticks', price: 7.00, orig_price: 10.00, sku: 'LN-LIL-11', status: 'published', shade: 'Lilac', color: '#b58eb6', image: '../assets/images/lisa/lip1 (4).jpeg', stock: 16, reserved: 0 },
-    { id: 'scarlet', name: 'Scarlet Lipstick', category: 'lipsticks', price: 7.00, orig_price: 10.00, sku: 'LN-SCL-12', status: 'published', shade: 'Scarlet', color: '#911d29', image: '../assets/images/lisa/lip1 (11).jpeg', stock: 19, reserved: 0 },
-    { id: 'unbutton', name: 'Unbutton Lipstick', category: 'lipsticks', price: 7.00, orig_price: 10.00, sku: 'LN-UBL-13', status: 'published', shade: 'Unbutton', color: '#965345', image: '../assets/images/lisa/lip1 (6).jpeg', stock: 25, reserved: 0 },
-    { id: 'lip-oils', name: 'Lip Oils Collection', category: 'lip-oils', price: 7.00, orig_price: 10.00, sku: 'LN-LIO-14', status: 'published', shade: 'Lip Oils', color: '#e8b897', image: '../assets/images/lisa/lip1 (9).jpeg', stock: 40, reserved: 0 },
-    { id: 'berry-sweet', name: 'Berry Sweet Lip Gloss', category: 'lip-glosses', price: 7.00, orig_price: 10.00, sku: 'LN-BSG-15', status: 'published', shade: 'Berry Sweet', color: '#c93b68', image: '../assets/images/lisa/lip1 (2).jpeg', stock: 17, reserved: 0 },
-    { id: 'roxanne', name: 'Roxanne Lip Gloss', category: 'lip-glosses', price: 7.00, orig_price: 10.00, sku: 'LN-RXG-16', status: 'published', shade: 'Roxanne', color: '#d84457', image: '../assets/images/lisa/lip1 (3).jpeg', stock: 21, reserved: 0 },
-    { id: 'pink-satin', name: 'Pink Satin Lip Gloss', category: 'lip-glosses', price: 7.00, orig_price: 10.00, sku: 'LN-PSG-17', status: 'published', shade: 'Pink Satin', color: '#f28da7', image: '../assets/images/lisa/lip1 (4).jpeg', stock: 28, reserved: 0 },
-    { id: 'frost', name: 'Frost Lip Gloss', category: 'lip-glosses', price: 7.00, orig_price: 10.00, sku: 'LN-FLG-18', status: 'published', shade: 'Frost', color: '#f7f2f5', image: '../assets/images/lisa/lip1 (5).jpeg', stock: 11, reserved: 0 },
-    { id: 'glosses-lipsticks-oil-set', name: 'Glosses & Lipsticks & Lip Oil Set', category: 'sets-bundles', price: 7.00, orig_price: 10.00, sku: 'LN-SET-19', status: 'published', shade: 'Full Set', color: '#b58934', image: '../assets/images/lisa/lip1 (12).jpeg', stock: 8, reserved: 0 },
-    { id: 'ultimate-lip-liners', name: 'Ultimate Lip Liners Collection', category: 'sets-bundles', price: 7.00, orig_price: 10.00, sku: 'LN-SET-20', status: 'published', shade: 'Liner Bundle', color: '#53281e', image: '../assets/images/lisa/lip1 (10).jpeg', stock: 9, reserved: 0 },
-    { id: 'cupids-bow-lip-liner-2', name: 'Cupids Bow - Lip Liner', category: 'lip-liners', price: 7.00, orig_price: 10.00, sku: 'LN-CBL-21', status: 'published', shade: 'Cupids Bow', color: '#b94e48', image: '../assets/images/lisa/lip1 (8).jpeg', stock: 15, reserved: 0 },
-    { id: 'ultimate-lip-liner-narcissist', name: 'Ultimate Lip Liner Narcissist', category: 'lip-liners', price: 7.00, orig_price: 10.00, sku: 'LN-NAR-22', status: 'published', shade: 'Narcissist', color: '#883a42', image: '../assets/images/lisa/lip1 (10).jpeg', stock: 14, reserved: 0 },
-    { id: 'ultimate-lip-liner', name: 'Ultimate Lip Liner', category: 'lip-liners', price: 7.00, orig_price: 10.00, sku: 'LN-ULL-23', status: 'published', shade: 'Ultimate', color: '#a81c24', image: '../assets/images/lisa/lip1 (13).jpeg', stock: 26, reserved: 0 },
-    { id: 'glass-slippers-lip-oils', name: 'Glass Slippers - Lip Oils', category: 'lip-oils', price: 7.00, orig_price: 10.00, sku: 'LN-GSO-24', status: 'published', shade: 'Glass Slippers', color: '#fceddc', image: '../assets/images/lisa/lip1 (9).jpeg', stock: 32, reserved: 0 }
-  ];
-
-  const SEED_ORDERS = [
-    {
-      order_number: 'LISA-100421',
-      customer_name: 'Sarah Mitchell',
-      customer_email: 'sarah.m@example.com',
-      customer_phone: '+1 (516) 555-0142',
-      destination: 'Wantagh, NY 11793',
-      items: [
-        { name: 'Candy Apple Lip Liner', shade: 'Candy Apple', qty: 2, price: 7.00 },
-        { name: 'Strawberry Rose Lip Gloss', shade: 'Strawberry Rose', qty: 1, price: 7.00 }
-      ],
-      subtotal: 21.00,
-      shipping: 0.00,
-      total: 21.00,
-      gateway: 'Stripe (Cards)',
-      payment_status: 'paid',
-      fulfilment_status: 'shipped',
-      tracking_number: '9400111899562537829104',
-      date: '2026-11-26 14:32'
-    },
-    {
-      order_number: 'LISA-100420',
-      customer_name: 'Amanda Brooks',
-      customer_email: 'abrooks@example.com',
-      customer_phone: '+1 (704) 555-8839',
-      destination: 'Charlotte, NC 28202',
-      items: [
-        { name: 'Lip Oils Collection', shade: 'Lip Oils', qty: 2, price: 7.00 }
-      ],
-      subtotal: 14.00,
-      shipping: 5.00,
-      total: 19.00,
-      gateway: 'PayPal (Verified)',
-      payment_status: 'paid',
-      fulfilment_status: 'processing',
-      tracking_number: '',
-      date: '2026-11-26 18:15'
-    }
-  ];
 
   // DOM Loaded
   document.addEventListener('DOMContentLoaded', function () {
     initAuth();
+    document.getElementById('close-order-details').addEventListener('click', () => {
+      document.getElementById('order-details-modal').classList.remove('active');
+    });
+    document.getElementById('overview-period').addEventListener('change', renderOverview);
+    document.getElementById('overview-recent-orders-tbody').addEventListener('click', event => {
+      const order = event.target.closest('[data-order-ref]');
+      if (order && AdminState.currentUser) AdminActions.openOrderDetails(order.dataset.orderRef);
+    });
+    document.getElementById('admin-data-retry').addEventListener('click', loadInitialData);
     initNavigation();
+    initRecordActions();
     initProductHandlers();
     initInventoryHandlers();
     initOrderHandlers();
+    initBlogHandlers();
+    initNotificationHandlers();
     initSettingsHandler();
   });
 
@@ -132,6 +87,7 @@
       navEl.style.display = allowed.includes(viewName) ? 'flex' : 'none';
     });
 
+    document.getElementById('notifications-btn').hidden = role === 'content_editor';
     const quickAddBtn = document.getElementById('quick-add-product-btn');
     if (quickAddBtn) {
       quickAddBtn.style.display = (role === 'owner' || role === 'manager') ? 'inline-flex' : 'none';
@@ -144,181 +100,305 @@
 
   function initAuth() {
     const authScreen = document.getElementById('auth-screen');
-    const adminAppRoot = document.getElementById('admin-app-root');
-    const loginForm = document.getElementById('admin-login-form');
-    const forgotLink = document.getElementById('admin-forgot-password-link');
-    const logoutBtn = document.getElementById('admin-logout-btn');
-    const errorMsg = document.getElementById('auth-error-msg');
-    const infoMsg = document.getElementById('auth-info-msg');
+    const app = document.getElementById('admin-app-root');
+    const form = document.getElementById('admin-login-form');
+    const email = document.getElementById('login-email');
+    const password = document.getElementById('login-password');
+    const submit = form.querySelector('button[type=submit]');
+    const message = document.getElementById('auth-message');
+    const config = window.LN_PUBLIC_CONFIG || {};
+    let validation = 0;
+    let recovery = false;
+    let locallySignedOut = false;
 
-    const pubCfg = window.LN_PUBLIC_CONFIG || {};
-    const hasSupabase = Boolean(pubCfg.supabaseUrl && pubCfg.supabaseAnonKey && window.supabase && window.supabase.createClient);
-
-    function showAuthError(msg) {
-      if (infoMsg) infoMsg.style.display = 'none';
-      errorMsg.textContent = msg;
-      errorMsg.style.display = 'block';
-    }
-
-    function showAuthInfo(msg) {
-      errorMsg.style.display = 'none';
-      if (infoMsg) {
-        infoMsg.textContent = msg;
-        infoMsg.style.display = 'block';
-      }
-    }
-
-    function showAuthOverlay() {
+    function clearPrivateState() {
+      app.hidden = true;
+      authScreen.hidden = false;
       AdminState.currentUser = null;
-      adminAppRoot.style.display = 'none';
-      authScreen.style.display = 'flex';
-    }
-
-    function showDashboard(userProfile) {
-      AdminState.currentUser = userProfile;
-      errorMsg.style.display = 'none';
-      if (infoMsg) infoMsg.style.display = 'none';
-      authScreen.style.display = 'none';
-      adminAppRoot.style.display = 'flex';
-      loadInitialData();
-      applyRolePermissions(userProfile.role);
-    }
-
-    async function verifyStaffProfile(session) {
-      if (!session || !session.user) return null;
-      const { data: profile, error } = await supabaseClient
-        .from('profiles')
-        .select('id, email, full_name, role')
-        .eq('id', session.user.id)
-        .single();
-
-      if (error || !profile || !ALLOWED_STAFF_ROLES.includes(profile.role)) {
-        return null;
+      AdminState.ordersAvailable = false;
+      for (const key of ['products', 'orders', 'notifications', 'blogPosts', 'customers', 'variants', 'inventory']) {
+        AdminState[key] = [];
       }
-      return {
-        id: profile.id,
-        email: profile.email,
-        name: profile.full_name,
-        role: profile.role
-      };
-    }
-
-    if (hasSupabase) {
-      supabaseClient = window.supabase.createClient(pubCfg.supabaseUrl, pubCfg.supabaseAnonKey);
-
-      // Listen for session expiration, sign-out, or token refresh across tabs
-      supabaseClient.auth.onAuthStateChange(async (event, session) => {
-        if (event === 'SIGNED_OUT' || !session) {
-          showAuthOverlay();
-        } else if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
-          const staff = await verifyStaffProfile(session);
-          if (!staff) {
-            await supabaseClient.auth.signOut();
-            showAuthOverlay();
-            showAuthError('Access Denied: No authorized staff role assigned to this account.');
-          }
-        }
+      app.querySelectorAll('tbody').forEach(body => body.replaceChildren());
+      document.getElementById('order-details-body').replaceChildren();
+      document.getElementById('notifications-modal-body')?.replaceChildren();
+      document.querySelectorAll('.admin-modal-overlay').forEach(dialog => {
+        dialog.classList.remove('active');
+        dialog.querySelectorAll('form').forEach(form => form.reset());
       });
-
-      // Check existing active JWT session on load
-      supabaseClient.auth.getSession().then(async ({ data }) => {
-        if (data && data.session) {
-          const staff = await verifyStaffProfile(data.session);
-          if (staff) {
-            showDashboard(staff);
-          } else {
-            await supabaseClient.auth.signOut();
-            showAuthError('Session rejected: Account lacks authorized staff permissions.');
-          }
-        }
-      });
-    } else {
-      showAuthError('Fail-closed: Supabase Auth environment is not configured in this build (public-config.js).');
+      for (const key of ['auth', 'orders', 'products', 'blog']) {
+        try { localStorage.removeItem(`ln_admin_${key}_v1`); } catch {}
+      }
     }
 
-    // Login Form Handler (Fail-closed if Supabase unconfigured)
-    loginForm.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      if (!supabaseClient) {
-        showAuthError('Cannot sign in: Supabase environment variables must be configured for this deployment context.');
-        return;
+    function announce(text) {
+      message.textContent = text;
+      message.hidden = !text;
+    }
+
+    function setRecovery(active) {
+      recovery = active;
+      email.required = !active;
+      email.closest('.form-group').hidden = active;
+      password.autocomplete = active ? 'new-password' : 'current-password';
+      submit.textContent = active ? 'Set new password' : 'Sign in';
+    }
+
+    async function verify(session) {
+      const request = ++validation;
+      clearPrivateState();
+      submit.disabled = true;
+      announce('Checking your staff session…');
+      try {
+        if (!session?.access_token) {
+          announce('');
+          return;
+        }
+        if (!Number.isFinite(session.expires_at) || session.expires_at <= Date.now() / 1000) {
+          announce('Your session has expired. Please sign in again.');
+          return;
+        }
+        const { data, error } = await supabaseClient.auth.getUser(session.access_token);
+        if (error || !data?.user?.id || data.user.id !== session.user?.id) {
+          throw new Error('Invalid staff session');
+        }
+        const profileResult = await supabaseClient.from('profiles')
+          .select('id, full_name, role').eq('id', data.user.id).single();
+        if (request !== validation) return;
+        const profile = profileResult.data;
+        if (profileResult.error || profile?.id !== data.user.id || !ALLOWED_STAFF_ROLES.includes(profile.role)) {
+          throw new Error('Unauthorized staff identity');
+        }
+        AdminState.currentUser = { id: profile.id, name: profile.full_name || 'Staff', role: profile.role };
+        applyRolePermissions(profile.role);
+        if (profile.role !== 'content_editor') renderOverview();
+        loadInitialData();
+        authScreen.hidden = true;
+        app.hidden = false;
+        announce('');
+      } catch {
+        if (request === validation) announce('Staff access could not be verified. Please sign in again.');
+      } finally {
+        if (request === validation) submit.disabled = false;
       }
+    }
 
-      const email = document.getElementById('login-email').value.trim();
-      const password = document.getElementById('login-password').value;
-
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error || !data || !data.session) {
-        showAuthError(error ? error.message : 'Invalid administrator credentials.');
-        return;
+    clearPrivateState();
+    if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase?.createClient) {
+      announce('Staff sign-in is temporarily unavailable.');
+      submit.disabled = true;
+      return;
+    }
+    try {
+      supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+    } catch {
+      announce('Staff sign-in is temporarily unavailable.');
+      return;
+    }
+    submit.disabled = true;
+    announce('Checking your staff session…');
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (locallySignedOut && event !== 'SIGNED_OUT') return;
+      if (event === 'PASSWORD_RECOVERY') {
+        ++validation;
+        clearPrivateState();
+        setRecovery(true);
+        announce('Choose a new password for your staff account.');
+        submit.disabled = false;
+      } else if (event === 'SIGNED_OUT') {
+        setRecovery(false);
+        void verify(null);
+      } else if (!recovery && ['INITIAL_SESSION', 'SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) {
+        // Supabase auth callbacks cannot await other Supabase calls under the auth lock.
+        const request = ++validation;
+        setTimeout(() => {
+          if (request === validation) void verify(session);
+        }, 0);
       }
-
-      const staff = await verifyStaffProfile(data.session);
-      if (!staff) {
-        await supabaseClient.auth.signOut();
-        showAuthError('Access Denied: Public accounts and customers are blocked from administrative access.');
-        return;
-      }
-
-      showDashboard(staff);
     });
 
-    // Password Reset Handler
-    if (forgotLink) {
-      forgotLink.addEventListener('click', async function (e) {
-        e.preventDefault();
-        if (!supabaseClient) {
-          showAuthError('Cannot send reset email: Supabase Auth is not configured.');
-          return;
-        }
-        const email = document.getElementById('login-email').value.trim();
-        if (!email) {
-          showAuthError('Enter your administrator email address above to request a password reset.');
-          return;
-        }
-        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin + '/admin/index.html'
-        });
-        if (error) {
-          showAuthError(error.message);
+    let signingIn = false;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (signingIn) return;
+      signingIn = true;
+      locallySignedOut = false;
+      submit.disabled = true;
+      announce(recovery ? 'Updating password…' : 'Signing in…');
+      try {
+        if (recovery) {
+          const { error } = await supabaseClient.auth.updateUser({ password: password.value });
+          if (error) throw error;
+          await supabaseClient.auth.signOut();
+          setRecovery(false);
+          announce('Password updated. Sign in with your new password.');
         } else {
-          showAuthInfo('If this email is registered, a password reset link has been sent.');
+          const { error } = await supabaseClient.auth.signInWithPassword({
+            email: email.value.trim(), password: password.value
+          });
+          if (error) throw error;
         }
-      });
-    }
-
-    // Logout Handler
-    logoutBtn.addEventListener('click', async function () {
-      localStorage.removeItem('ln_admin_auth_v1');
-      if (supabaseClient) {
-        await supabaseClient.auth.signOut();
+      } catch {
+        announce('We could not complete that request. Check your details and try again.');
+      } finally {
+        password.value = '';
+        signingIn = false;
+        submit.disabled = false;
       }
-      showAuthOverlay();
+    });
+
+    document.getElementById('admin-forgot-password-link').addEventListener('click', async (event) => {
+      event.preventDefault();
+      if (!email.value.trim()) {
+        announce('Enter your staff email address first.');
+        email.focus();
+        return;
+      }
+      try {
+        await supabaseClient.auth.resetPasswordForEmail(email.value.trim(), {
+          redirectTo: new URL('index.html', location.href).href
+        });
+        announce('If this email is registered, a password reset link will be sent.');
+      } catch {
+        announce('Password reset is temporarily unavailable.');
+      }
+    });
+
+    document.getElementById('admin-logout-btn').addEventListener('click', async () => {
+      locallySignedOut = true;
+      ++validation;
+      clearPrivateState();
+      try {
+        const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
+        if (error) throw error;
+        announce('You are signed out.');
+      } catch {
+        announce('The sign-out could not be confirmed. Close this tab and try again.');
+      }
     });
   }
 
   // ========================================================================
-  // 2. DATA INITIALIZATION & STORE STATE
+  // 2. DATA INITIALIZATION & ROLE-SCOPED SUPABASE SYNC
   // ========================================================================
-  function loadInitialData() {
-    // Load products
-    const storedProducts = localStorage.getItem('ln_admin_products_v1');
-    AdminState.products = storedProducts ? JSON.parse(storedProducts) : SEED_PRODUCTS;
+  async function loadInitialData() {
+    const identity = AdminState.currentUser;
+    const role = identity?.role;
+    const canCommerce = role === 'owner' || role === 'manager';
+    const canBlog = role === 'owner' || role === 'content_editor';
 
-    // Load orders
-    const storedOrders = localStorage.getItem('ln_admin_orders_v1');
-    AdminState.orders = storedOrders ? JSON.parse(storedOrders) : SEED_ORDERS;
+    const status = document.getElementById('admin-data-status');
+    const retry = document.getElementById('admin-data-retry');
+    status.textContent = 'Loading workspace…';
+    retry.hidden = true;
+    let failed = false;
+    if (supabaseClient) {
+      try {
+        if (canCommerce) {
+          const [prodRes, ordRes, notifRes] = await Promise.all([
+            supabaseClient.from('products').select('id, name, slug, description, is_featured, price_cents, sale_price_cents, sku, status, categories(slug), product_variants(id, shade_name, color_hex, image_url, inventory(quantity, reserved_quantity))'),
+            supabaseClient.from('orders').select('id, order_number, customer_name, customer_email, customer_phone, total_cents, subtotal_cents, shipping_cents, payment_status, fulfilment_status, tracking_number, created_at, order_items(product_id, product_name_snapshot, shade_name_snapshot, quantity, unit_price_cents), order_addresses(shipping_city, shipping_state, shipping_postal_code)').eq('is_test_order', false).order('created_at', { ascending: false }).limit(100),
+            supabaseClient.from('notifications').select('id, type, title, message, is_read, created_at').order('created_at', { ascending: false }).limit(25)
+          ]);
 
-    renderOverview();
-    renderProductsTable();
-    renderInventoryTable();
-    renderOrdersTable();
-    renderShadesTable();
-    renderCustomersTable();
+          if (AdminState.currentUser !== identity) return;
+          failed = [prodRes, ordRes, notifRes].some(result => result.error || !Array.isArray(result.data));
+          AdminState.ordersAvailable = !ordRes.error && Array.isArray(ordRes.data);
+          if (!prodRes.error && Array.isArray(prodRes.data)) {
+            AdminState.products = prodRes.data.map(p => {
+              const v = Array.isArray(p.product_variants) ? p.product_variants[0] : null;
+              const inv = v && Array.isArray(v.inventory) ? v.inventory[0] : (v && v.inventory ? v.inventory : null);
+              return {
+                id: p.id,
+                slug: p.slug,
+                variant_id: v ? v.id : null,
+                name: p.name,
+                description: p.description || '',
+                featured: Boolean(p.is_featured),
+                category: p.categories ? p.categories.slug : 'lip-glosses',
+                price: ((p.sale_price_cents != null ? p.sale_price_cents : p.price_cents) / 100),
+                orig_price: (p.price_cents / 100),
+                sku: p.sku || p.slug.toUpperCase(),
+                status: p.status,
+                shade: v ? v.shade_name : p.name,
+                color: v ? v.color_hex : '#d4a373',
+                image: v && v.image_url ? (v.image_url.startsWith('http') || v.image_url.startsWith('../') ? v.image_url : '../' + v.image_url) : '../assets/images/lisa/lip1 (1).jpeg',
+                stock: inv ? inv.quantity : 0,
+                reserved: inv ? inv.reserved_quantity : 0
+              };
+            });
+          }
+
+          if (!ordRes.error && Array.isArray(ordRes.data)) {
+            AdminState.orders = ordRes.data.map(o => {
+              const addr = Array.isArray(o.order_addresses) ? o.order_addresses[0] : o.order_addresses;
+              const dest = addr ? `${addr.shipping_city || ''}, ${addr.shipping_state || ''} ${addr.shipping_postal_code || ''}`.trim() : 'US Delivery';
+              return {
+                id: o.id,
+                order_number: o.order_number,
+                customer_name: o.customer_name,
+                customer_email: o.customer_email,
+                customer_phone: o.customer_phone || '',
+                destination: dest || 'US Delivery',
+                items: (o.order_items || []).map(i => ({
+                  productId: i.product_id,
+                  name: i.product_name_snapshot,
+                  shade: i.shade_name_snapshot,
+                  qty: i.quantity,
+                  price: (i.unit_price_cents || 0) / 100
+                })),
+                subtotal: (o.subtotal_cents || 0) / 100,
+                shipping: (o.shipping_cents || 0) / 100,
+                total: (o.total_cents || 0) / 100,
+                gateway: 'Online Checkout',
+                payment_status: o.payment_status,
+                fulfilment_status: o.fulfilment_status,
+                tracking_number: o.tracking_number || '',
+                date: o.created_at || ''
+              };
+            });
+          }
+
+          if (!notifRes.error && Array.isArray(notifRes.data)) {
+            AdminState.notifications = notifRes.data;
+          }
+        }
+
+        if (canBlog) {
+          const blogRes = await supabaseClient
+            .from('blog_posts')
+            .select('id, title, slug, excerpt, content, author_name, status, published_at, created_at')
+            .order('created_at', { ascending: false });
+          if (AdminState.currentUser !== identity) return;
+          failed ||= Boolean(blogRes.error || !Array.isArray(blogRes.data));
+          if (!blogRes.error && Array.isArray(blogRes.data)) {
+            AdminState.blogPosts = blogRes.data;
+          }
+        }
+      } catch (err) {
+        failed = true;
+      }
+    }
+
+    if (AdminState.currentUser !== identity) return;
+    status.textContent = failed ? 'Some workspace records could not be loaded.' : '';
+    retry.hidden = !failed;
+    if (canCommerce) {
+      renderOverview();
+      renderProductsTable();
+      renderInventoryTable();
+      renderOrdersTable();
+      renderShadesTable();
+      renderCustomersTable();
+      renderNotificationsIndicator();
+    }
+
+    if (canBlog) {
+      renderBlogTable();
+    }
   }
 
   function saveProducts() {
-    localStorage.setItem('ln_admin_products_v1', JSON.stringify(AdminState.products));
     renderOverview();
     renderProductsTable();
     renderInventoryTable();
@@ -326,7 +406,6 @@
   }
 
   function saveOrders() {
-    localStorage.setItem('ln_admin_orders_v1', JSON.stringify(AdminState.orders));
     renderOverview();
     renderOrdersTable();
     renderCustomersTable();
@@ -347,96 +426,250 @@
       });
     });
 
-    // Sidebar Mobile Toggle
+    // Sidebar Mobile Toggle + Backdrop + Escape
     const sidebar = document.getElementById('admin-sidebar');
+    const backdrop = document.getElementById('admin-sidebar-backdrop');
     const openBtn = document.getElementById('sidebar-open-btn');
     const closeBtn = document.getElementById('sidebar-close-btn');
 
-    if (openBtn) openBtn.addEventListener('click', () => sidebar.classList.add('open'));
-    if (closeBtn) closeBtn.addEventListener('click', () => sidebar.classList.remove('open'));
+    const main = document.querySelector('.admin-main');
+    const mobile = matchMedia('(max-width: 991px)');
+    let open = false;
+
+    function setSidebarOpen(isOpen) {
+      const wasOpen = open;
+      open = mobile.matches && isOpen;
+      sidebar.classList.toggle('open', open);
+      backdrop.classList.toggle('open', open);
+      openBtn.setAttribute('aria-expanded', String(open));
+      sidebar.inert = mobile.matches && !open;
+      main.inert = open;
+      if (open) {
+        sidebar.setAttribute('role', 'dialog');
+        sidebar.setAttribute('aria-modal', 'true');
+        closeBtn.focus();
+        setTimeout(() => {
+          if (open && !sidebar.contains(document.activeElement)) closeBtn.focus();
+        }, 320);
+      } else {
+        sidebar.removeAttribute('role');
+        sidebar.removeAttribute('aria-modal');
+        if (wasOpen && mobile.matches) setTimeout(() => { if (!open) openBtn.focus({ preventScroll: true }); }, 50);
+      }
+    }
+
+    openBtn.addEventListener('click', () => setSidebarOpen(true));
+    closeBtn.addEventListener('click', () => setSidebarOpen(false));
+    backdrop.addEventListener('click', () => setSidebarOpen(false));
+    mobile.addEventListener('change', () => setSidebarOpen(false));
+    sidebar.addEventListener('click', event => {
+      if (event.target.closest('[data-view]')) setSidebarOpen(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && open) setSidebarOpen(false);
+      if (event.key === 'Tab' && open) trapTab(event, sidebar);
+    });
+    setSidebarOpen(false);
+    initDialogs();
+  }
+
+  function focusableElements(container) {
+    return [...container.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')]
+      .filter(element => element.getClientRects().length && !element.closest('[inert], [hidden]'));
+  }
+
+  function trapTab(event, container) {
+    const items = focusableElements(container);
+    const first = items[0];
+    const last = items.at(-1);
+    if (!first) return;
+    if (!container.contains(document.activeElement) || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
+
+  function initDialogs() {
+    let active = null;
+    let opener = null;
+    const dialogs = [...document.querySelectorAll('.admin-modal-overlay')];
+    const sync = () => {
+      const dialog = dialogs.find(entry => entry.classList.contains('active')) || null;
+      if (dialog === active) return;
+      if (dialog) {
+        opener = document.activeElement;
+        focusableElements(dialog)[0]?.focus();
+      } else if (opener?.getClientRects().length) {
+        opener.focus();
+      }
+      active = dialog;
+    };
+    const observer = new MutationObserver(sync);
+    dialogs.forEach(dialog => observer.observe(dialog, { attributes: true, attributeFilter: ['class'] }));
+    document.addEventListener('keydown', event => {
+      if (!active) return;
+      if (event.key === 'Escape') active.classList.remove('active');
+      if (event.key === 'Tab') trapTab(event, active);
+    });
   }
 
   function navigate(viewName) {
+    const targetNav = document.querySelector(`.sidebar-nav .nav-item[data-view="${CSS.escape(viewName)}"]`);
+    if (!AdminState.currentUser || !targetNav || targetNav.style.display === 'none') return;
+
     // Hide all views
     document.querySelectorAll('.admin-view-pane').forEach(p => p.style.display = 'none');
-    document.querySelectorAll('.sidebar-nav .nav-item').forEach(i => i.classList.remove('active'));
+    document.querySelectorAll('.sidebar-nav .nav-item').forEach(item => {
+      item.classList.remove('active');
+      item.removeAttribute('aria-current');
+    });
 
     // Show target view
     const targetPane = document.getElementById(`view-${viewName}`);
-    const targetNav = document.querySelector(`.sidebar-nav .nav-item[data-view="${viewName}"]`);
     const viewTitle = document.getElementById('active-view-title');
 
     if (targetPane) {
       targetPane.style.display = 'block';
-      if (targetNav) targetNav.classList.add('active');
+      targetNav.classList.add('active');
+      targetNav.setAttribute('aria-current', 'page');
       if (viewTitle) {
         viewTitle.textContent = viewName.charAt(0).toUpperCase() + viewName.slice(1);
       }
     }
 
-    // Close mobile drawer if open
-    document.getElementById('admin-sidebar')?.classList.remove('open');
+
   }
 
   // ========================================================================
   // 4. OVERVIEW DASHBOARD & METRICS
   // ========================================================================
+  const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const reportDay = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+  const fulfillmentColors = {
+    Unfulfilled: '#e8d9c3', Processing: '#bd8b37', Shipped: '#96775f',
+    Delivered: '#537561', Cancelled: '#a36a65', Other: '#777777'
+  };
+
   function renderOverview() {
-    // Verified Paid Orders Only
-    const paidOrders = AdminState.orders.filter(o => o.payment_status === 'paid');
-    const totalRev = paidOrders.reduce((sum, o) => sum + o.total, 0);
-    const totalOrders = AdminState.orders.length;
-    const pendingOrders = AdminState.orders.filter(o => o.fulfilment_status === 'processing' || o.fulfilment_status === 'unfulfilled').length;
-    const aov = paidOrders.length > 0 ? (totalRev / paidOrders.length) : 0;
-    const lowStock = AdminState.products.filter(p => p.stock <= 5).length;
-
-    // Update DOM
-    document.getElementById('stat-total-revenue').textContent = `$${totalRev.toFixed(2)}`;
-    document.getElementById('stat-total-orders').textContent = totalOrders;
-    document.getElementById('stat-pending-orders').textContent = pendingOrders;
-    document.getElementById('stat-aov').textContent = `$${aov.toFixed(2)}`;
-    document.getElementById('stat-active-products').textContent = AdminState.products.length;
-    document.getElementById('stat-low-stock-count').textContent = lowStock;
-
-    // Badges
-    const badgeOrders = document.getElementById('badge-pending-orders');
-    if (badgeOrders) {
-      badgeOrders.textContent = pendingOrders;
-      badgeOrders.style.display = pendingOrders > 0 ? 'inline-block' : 'none';
+    const range = Number(document.getElementById('overview-period').value);
+    const today = reportDay.format(new Date());
+    const start = new Date(`${today}T00:00:00Z`);
+    start.setUTCDate(start.getUTCDate() - range + 1);
+    const days = Array.from({ length: range }, (_, index) =>
+      new Date(start.getTime() + index * 86400000).toISOString().slice(0, 10));
+    const orderFeed = AdminState.orders;
+    const oldest = orderFeed.at(-1)?.date;
+    const available = AdminState.ordersAvailable &&
+      (orderFeed.length < 100 || (oldest && reportDay.format(new Date(oldest)) < days[0]));
+    const orders = available ? orderFeed.filter(order => {
+      const day = order.date && reportDay.format(new Date(order.date));
+      return day >= days[0] && day <= today;
+    }) : [];
+    const paid = orders.filter(order => order.payment_status === 'paid');
+    const total = paid.reduce((sum, order) => sum + order.total, 0);
+    const customers = new Set(orders.map(order => order.customer_email?.trim().toLowerCase()).filter(Boolean));
+    const metrics = {
+      'stat-total-revenue': usd.format(total),
+      'stat-total-orders': orders.length,
+      'stat-aov': paid.length ? usd.format(total / paid.length) : '—',
+      'stat-customers': customers.size
+    };
+    for (const [id, value] of Object.entries(metrics)) {
+      document.getElementById(id).textContent = available ? value : '—';
     }
 
-    const badgeLowStock = document.getElementById('badge-low-stock');
-    if (badgeLowStock) {
-      badgeLowStock.textContent = lowStock;
-      badgeLowStock.style.display = lowStock > 0 ? 'inline-block' : 'none';
+    const pending = orderFeed.filter(order => ['processing', 'unfulfilled'].includes(order.fulfilment_status)).length;
+    for (const [id, count] of [
+      ['badge-pending-orders', pending],
+      ['badge-low-stock', AdminState.products.filter(product => product.stock <= 5).length]
+    ]) {
+      const badge = document.getElementById(id);
+      if (badge) {
+        badge.textContent = count;
+        badge.style.display = count ? 'inline-block' : 'none';
+      }
     }
 
-    // Render Recent Orders in Overview Table
-    const tbody = document.getElementById('overview-recent-orders-tbody');
-    if (AdminState.orders.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--admin-text-dim); padding: 30px;">No orders found.</td></tr>';
-      return;
+    const unavailable = !AdminState.ordersAvailable
+      ? 'Order data is currently unavailable.'
+      : 'The recent-order feed does not cover this full period.';
+    const empty = (icon, heading, detail) => `<div class="overview-empty"><i class="${icon}" aria-hidden="true"></i>
+      <strong>${heading}</strong><p>${detail}</p></div>`;
+    const trend = document.getElementById('revenue-chart');
+    if (!paid.length) {
+      trend.innerHTML = empty('ri-bar-chart-line', available ? 'No paid orders yet' : 'Trend unavailable',
+        available ? 'Paid order activity will appear here.' : unavailable);
+    } else {
+      const totals = new Map(days.map(day => [day, 0]));
+      paid.forEach(order => {
+        const day = reportDay.format(new Date(order.date));
+        totals.set(day, totals.get(day) + order.total);
+      });
+      const maximum = Math.max(...totals.values(), 1);
+      const coordinates = [...totals.values()].map((value, i) => `${(i * 600 / (range - 1)).toFixed(2)},${(130 - 121 * value / maximum).toFixed(2)}`);
+      trend.innerHTML = `<svg class="trend-plot" viewBox="0 0 600 135" role="img" aria-label="Paid order trend">
+        <path class="chart-grid-lines" d="M0 18H600 M0 55H600 M0 92H600 M0 130H600"/>
+        <polygon class="chart-area" points="0,130 ${coordinates.join(' ')} 600,130"/>
+        <polyline class="chart-line" points="${coordinates.join(' ')}"/>
+        </svg><div class="chart-labels"><span>${days[0]}</span><span>${today}</span></div>
+        <details class="chart-data"><summary>View daily totals</summary><dl>${[...totals].map(([day, amount]) =>
+          `<div><dt>${day}</dt><dd>${usd.format(amount)}</dd></div>`).join('')}</dl></details>`;
     }
 
-    let rowsHtml = '';
-    AdminState.orders.slice(0, 5).forEach(order => {
-      const itemCount = order.items.reduce((sum, i) => sum + i.qty, 0);
-      rowsHtml += `
-        <tr>
-          <td><strong style="color: var(--admin-gold);">${order.order_number}</strong></td>
-          <td><strong>${order.customer_name}</strong><br><small style="color: var(--admin-text-dim);">${order.customer_email}</small></td>
-          <td>${itemCount} items</td>
-          <td><strong>$${order.total.toFixed(2)}</strong></td>
-          <td><span class="status-badge ${order.payment_status}">${order.payment_status}</span></td>
-          <td><span class="status-badge ${order.fulfilment_status}">${order.fulfilment_status}</span></td>
-          <td style="color: var(--admin-text-muted); font-size: 12.5px;">${order.date}</td>
-          <td>
-            <button class="btn-outline btn-sm" onclick="AdminActions.openOrderDetails('${order.order_number}')">View</button>
-          </td>
-        </tr>
-      `;
+    const status = document.getElementById('status-chart');
+    const counts = new Map();
+    orders.forEach(order => {
+      const key = String(order.fulfilment_status || 'other');
+      const title = key.charAt(0).toUpperCase() + key.slice(1);
+      const label = Object.hasOwn(fulfillmentColors, title) ? title : 'Other';
+      counts.set(label, (counts.get(label) || 0) + 1);
     });
-    tbody.innerHTML = rowsHtml;
+    let offset = 0;
+    const segments = [...counts].map(([label, count]) => {
+      const start = offset;
+      offset += count / orders.length * 100;
+      return `${fulfillmentColors[label]} ${start}% ${offset}%`;
+    });
+    status.innerHTML = counts.size ? `<div class="status-body">
+      <div class="status-donut" aria-hidden="true" style="background:conic-gradient(${segments.join(',')})">
+        <span><strong>${orders.length}</strong>Orders</span></div>
+      <ul class="status-legend">${[...counts].map(([label, count]) =>
+        `<li><span class="status-key" style="background:${fulfillmentColors[label]}"></span>
+        <span>${label}</span><strong>${count}</strong><span>${(count / orders.length * 100).toFixed(0)}%</span></li>`).join('')}</ul></div>`
+      : empty('ri-pie-chart-line', available ? 'No orders in this period' : 'Status unavailable',
+        available ? 'Fulfillment activity will appear here.' : unavailable);
+
+    const ranks = new Map();
+    paid.forEach(order => order.items.forEach(item => {
+      if (!item.productId) return;
+      const rank = ranks.get(item.productId) || { name: item.name, units: 0, amount: 0 };
+      rank.units += item.qty;
+      rank.amount += item.qty * item.price;
+      ranks.set(item.productId, rank);
+    }));
+    document.getElementById('best-selling-products').innerHTML = ranks.size
+      ? '<ul class="rank-list">' + [...ranks].sort((a, b) => b[1].units - a[1].units).slice(0, 4).map(([id, rank]) => {
+        const product = AdminState.products.find(product => product.id === id);
+        return `<li>${product?.image ? `<img src="${escapeHtml(product.image)}" alt="">` : ''}
+          <div><strong>${escapeHtml(rank.name)}</strong><small>${rank.units} sold</small></div>
+          <strong>${usd.format(rank.amount)}</strong></li>`;
+      }).join('') + '</ul>'
+      : empty('ri-shopping-bag-3-line', available ? 'No product sales to rank' : 'Product rankings unavailable',
+        available ? 'Paid items linked to your catalog will appear here.' : unavailable);
+
+    const tbody = document.getElementById('overview-recent-orders-tbody');
+    tbody.innerHTML = orderFeed.length ? orderFeed.slice(0, 5).map(order => {
+      const date = order.date ? new Date(order.date).toLocaleDateString('en-US', { timeZone: 'America/New_York' }) : '—';
+      return `<tr><td data-label="Order"><strong>${escapeHtml(order.order_number)}</strong></td><td data-label="Customer">${escapeHtml(order.customer_name)}</td>
+        <td data-label="Total"><strong>${usd.format(order.total)}</strong><small>${order.items.reduce((sum, item) => sum + item.qty, 0)} items</small></td>
+        <td data-label="Payment"><span class="status-badge ${escapeHtml(order.payment_status)}">${escapeHtml(order.payment_status)}</span></td>
+        <td data-label="Fulfillment"><span class="status-badge">${escapeHtml(order.fulfilment_status)}</span></td><td data-label="Date">${date}</td>
+        <td data-label="Details"><button type="button" class="overview-link" data-order-ref="${escapeHtml(order.order_number)}">View</button></td></tr>`;
+    }).join('') : `<tr><td colspan="7">${empty('ri-shopping-cart-2-line',
+      AdminState.ordersAvailable ? 'No orders yet' : 'Recent orders unavailable',
+      AdminState.ordersAvailable ? 'New orders will appear here.' : 'Check the workspace status and try again.')}</td></tr>`;
   }
 
   // ========================================================================
@@ -461,18 +694,18 @@
         <tr>
           <td>
             <div style="display: flex; align-items: center; gap: 12px;">
-              <img src="${p.image}" alt="${p.name}" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid var(--admin-border);">
+              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid var(--admin-border);">
               <div>
-                <strong style="color: var(--admin-text-main);">${p.name}</strong>
-                <div style="font-size: 11.5px; color: var(--admin-text-dim);">Shade: <span style="color: var(--admin-gold);">${p.shade}</span></div>
+                <strong style="color: var(--admin-text-main);">${escapeHtml(p.name)}</strong>
+                <div style="font-size: 11.5px; color: var(--admin-text-dim);">Shade: <span style="color: var(--admin-gold);">${escapeHtml(p.shade)}</span></div>
               </div>
             </div>
           </td>
-          <td><span class="btn-outline btn-sm" style="text-transform: capitalize;">${p.category.replace('-', ' ')}</span></td>
+          <td><span class="btn-outline btn-sm" style="text-transform: capitalize;">${escapeHtml(p.category.replace('-', ' '))}</span></td>
           <td><del style="color: var(--admin-text-dim);">$${p.orig_price.toFixed(2)}</del></td>
           <td><strong style="color: var(--admin-gold); font-size: 14px;">$${p.price.toFixed(2)}</strong></td>
-          <td><code style="color: var(--admin-text-muted); font-size: 12px;">${p.sku}</code></td>
-          <td><span class="status-badge ${p.status}">${p.status}</span></td>
+          <td><code style="color: var(--admin-text-muted); font-size: 12px;">${escapeHtml(p.sku)}</code></td>
+          <td><span class="status-badge ${escapeHtml(p.status)}">${escapeHtml(p.status)}</span></td>
           <td>
             <strong style="color: ${p.stock <= 5 ? 'var(--admin-danger)' : 'var(--admin-text-main)'};">
               ${p.stock}
@@ -480,9 +713,9 @@
           </td>
           <td>
             <div style="display: flex; gap: 6px;">
-              <button class="btn-outline btn-sm" onclick="AdminActions.editProduct('${p.id}')" title="Edit"><i class="ri-edit-line"></i></button>
-              <button class="btn-outline btn-sm" onclick="AdminActions.duplicateProduct('${p.id}')" title="Duplicate"><i class="ri-file-copy-line"></i></button>
-              <button class="btn-outline btn-sm" style="color: var(--admin-danger);" onclick="AdminActions.archiveProduct('${p.id}')" title="Archive"><i class="ri-archive-line"></i></button>
+              <button class="btn-outline btn-sm" data-record-action="editProduct" data-record="${escapeHtml(p.id)}" title="Edit" aria-label="Edit"><i class="ri-edit-line"></i></button>
+              <button class="btn-outline btn-sm" data-record-action="duplicateProduct" data-record="${escapeHtml(p.id)}" title="Duplicate" aria-label="Duplicate"><i class="ri-file-copy-line"></i></button>
+              <button class="btn-outline btn-sm" style="color: var(--admin-danger);" data-record-action="archiveProduct" data-record="${escapeHtml(p.id)}" title="Archive" aria-label="Archive"><i class="ri-archive-line"></i></button>
             </div>
           </td>
         </tr>
@@ -514,6 +747,7 @@
     });
 
     document.getElementById('save-product-btn')?.addEventListener('click', function () {
+      if (!document.getElementById('product-edit-form').reportValidity()) return;
       const id = document.getElementById('edit-prod-id').value || 'item-' + Date.now();
       const title = document.getElementById('edit-prod-title').value.trim();
       const cat = document.getElementById('edit-prod-category').value;
@@ -527,6 +761,8 @@
       const productObj = {
         id: id,
         name: title,
+        description: document.getElementById('edit-prod-desc').value.trim(),
+        featured: document.getElementById('edit-prod-featured').checked,
         category: cat,
         price: price,
         orig_price: origPrice,
@@ -535,7 +771,7 @@
         shade: title,
         color: '#d4a373',
         image: image,
-        stock: existingIndex > -1 ? AdminState.products[existingIndex].stock : 30,
+        stock: existingIndex > -1 ? AdminState.products[existingIndex].stock : 0,
         reserved: 0
       };
 
@@ -575,18 +811,18 @@
         <tr>
           <td>
             <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: ${p.color}; border: 1px solid #fff;"></span>
-              <strong>${p.shade}</strong>
+              <span style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: ${/^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : '#d4a373'}; border: 1px solid #fff;"></span>
+              <strong>${escapeHtml(p.shade)}</strong>
             </div>
           </td>
-          <td style="color: var(--admin-text-muted);">${p.name}</td>
+          <td style="color: var(--admin-text-muted);">${escapeHtml(p.name)}</td>
           <td><strong>${p.stock}</strong> units</td>
           <td style="color: var(--admin-warning);">${p.reserved || 0} units</td>
           <td><strong style="color: ${avail <= 5 ? 'var(--admin-danger)' : 'var(--admin-success)'}; font-size: 14.5px;">${avail} units</strong></td>
           <td>5 units</td>
           <td><span class="status-badge ${statusClass}">${statusText}</span></td>
           <td>
-            <button class="btn-outline btn-sm" onclick="AdminActions.openStockAdjust('${p.id}', '${p.shade}', ${p.stock})">
+            <button class="btn-outline btn-sm" data-record-action="openStockAdjust" data-record="${escapeHtml(p.id)}" data-shade="${escapeHtml(p.shade)}" data-stock="${p.stock}">
               <i class="ri-equalizer-line"></i> Adjust
             </button>
           </td>
@@ -634,14 +870,14 @@
     filtered.forEach(o => {
       rows += `
         <tr>
-          <td><strong style="color: var(--admin-gold);">${o.order_number}</strong></td>
-          <td><strong>${o.customer_name}</strong><br><small style="color: var(--admin-text-dim);">${o.customer_phone}</small></td>
-          <td style="font-size: 12.5px; color: var(--admin-text-muted);">${o.destination}</td>
+          <td><strong style="color: var(--admin-gold);">${escapeHtml(o.order_number)}</strong></td>
+          <td><strong>${escapeHtml(o.customer_name)}</strong><br><small style="color: var(--admin-text-dim);">${escapeHtml(o.customer_phone)}</small></td>
+          <td style="font-size: 12.5px; color: var(--admin-text-muted);">${escapeHtml(o.destination)}</td>
           <td><strong style="font-size: 14px;">$${o.total.toFixed(2)}</strong></td>
-          <td style="font-size: 12.5px;">${o.gateway}</td>
-          <td><span class="status-badge ${o.payment_status}">${o.payment_status}</span></td>
+          <td style="font-size: 12.5px;">${escapeHtml(o.gateway)}</td>
+          <td><span class="status-badge ${escapeHtml(o.payment_status)}">${escapeHtml(o.payment_status)}</span></td>
           <td>
-            <select class="form-control" style="padding: 4px 8px; font-size: 12px; width: 125px;" onchange="AdminActions.updateFulfillment('${o.order_number}', this.value)">
+            <select class="form-control" style="padding: 4px 8px; font-size: 12px; width: 125px;" aria-label="Fulfillment for ${escapeHtml(o.order_number)}" data-fulfillment-ref="${escapeHtml(o.order_number)}">
               <option value="unfulfilled" ${o.fulfilment_status === 'unfulfilled' ? 'selected' : ''}>Unfulfilled</option>
               <option value="processing" ${o.fulfilment_status === 'processing' ? 'selected' : ''}>Processing</option>
               <option value="shipped" ${o.fulfilment_status === 'shipped' ? 'selected' : ''}>Shipped</option>
@@ -650,10 +886,10 @@
             </select>
           </td>
           <td>
-            <input type="text" class="form-control" style="padding: 4px 8px; font-size: 11.5px; width: 130px;" placeholder="Add Tracking" value="${o.tracking_number || ''}" onchange="AdminActions.updateTracking('${o.order_number}', this.value)">
+            <input type="text" class="form-control" style="padding: 4px 8px; font-size: 11.5px; width: 130px;" placeholder="Add Tracking" value="${escapeHtml(o.tracking_number || '')}" aria-label="Tracking for ${escapeHtml(o.order_number)}" data-tracking-ref="${escapeHtml(o.order_number)}">
           </td>
           <td>
-            <button class="btn-outline btn-sm" onclick="AdminActions.printInvoice('${o.order_number}')" title="Print Invoice / Packing Slip"><i class="ri-printer-line"></i></button>
+            <button class="btn-outline btn-sm" data-record-action="printInvoice" data-record="${escapeHtml(o.order_number)}" title="Print Invoice / Packing Slip" aria-label="Print packing slip"><i class="ri-printer-line"></i></button>
           </td>
         </tr>
       `;
@@ -678,12 +914,12 @@
     AdminState.products.forEach(p => {
       rows += `
         <tr>
-          <td><span style="display: inline-block; width: 22px; height: 22px; border-radius: 50%; background-color: ${p.color}; border: 1.5px solid var(--admin-gold);"></span></td>
-          <td><strong>${p.shade}</strong></td>
-          <td><code>${p.color}</code></td>
-          <td>${p.name}</td>
-          <td><img src="${p.image}" alt="${p.shade}" style="width: 38px; height: 38px; border-radius: 4px; object-fit: cover;"></td>
-          <td><button class="btn-outline btn-sm" onclick="AdminActions.editProduct('${p.id}')">Edit Shade</button></td>
+          <td><span style="display: inline-block; width: 22px; height: 22px; border-radius: 50%; background-color: ${/^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : '#d4a373'}; border: 1.5px solid var(--admin-gold);"></span></td>
+          <td><strong>${escapeHtml(p.shade)}</strong></td>
+          <td><code>${/^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : '#d4a373'}</code></td>
+          <td>${escapeHtml(p.name)}</td>
+          <td><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.shade)}" style="width: 38px; height: 38px; border-radius: 4px; object-fit: cover;"></td>
+          <td><button class="btn-outline btn-sm" data-record-action="editProduct" data-record="${escapeHtml(p.id)}">Edit Shade</button></td>
         </tr>
       `;
     });
@@ -716,12 +952,12 @@
     Object.values(map).forEach(c => {
       rows += `
         <tr>
-          <td><strong>${c.name}</strong></td>
-          <td>${c.email}</td>
-          <td>${c.phone}</td>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td>${escapeHtml(c.email)}</td>
+          <td>${escapeHtml(c.phone)}</td>
           <td>${c.orders}</td>
           <td><strong style="color: var(--admin-gold);">$${c.spent.toFixed(2)}</strong></td>
-          <td>${c.last_order}</td>
+          <td>${escapeHtml(c.last_order)}</td>
           <td><button class="btn-outline btn-sm">Order History</button></td>
         </tr>
       `;
@@ -729,16 +965,128 @@
     tbody.innerHTML = rows || '<tr><td colspan="7" style="text-align:center; padding: 20px;">No customers found.</td></tr>';
   }
 
+  // ========================================================================
+  // 8B. BLOG CMS & NOTIFICATIONS HANDLERS
+  // ========================================================================
+  function renderNotificationsIndicator() {
+    const unreadCount = (AdminState.notifications || []).filter(n => !n.is_read).length;
+    const dot = document.getElementById('notification-dot');
+    if (dot) dot.style.display = unreadCount > 0 ? 'block' : 'none';
+  }
+
+  function renderNotificationsModal() {
+    const body = document.getElementById('notifications-modal-body');
+    if (!body) return;
+    const list = AdminState.notifications || [];
+    if (!list.length) {
+      body.innerHTML = '<p style="color: var(--admin-text-muted);">No store notifications yet.</p>';
+      return;
+    }
+    body.innerHTML = list.map(n => `
+      <div style="padding: 12px; border: 1px solid var(--admin-border); border-radius: 8px; margin-bottom: 10px; background: ${n.is_read ? 'transparent' : 'var(--admin-gold-subtle)'};">
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
+          <strong style="color: var(--admin-text-main);">${escapeHtml(n.title)}</strong>
+          <small style="color: var(--admin-text-dim);">${escapeHtml((n.created_at || '').slice(0, 10))}</small>
+        </div>
+        <div style="font-size: 13px; color: var(--admin-text-muted);">${escapeHtml(n.message)}</div>
+      </div>
+    `).join('');
+  }
+
+  function initNotificationHandlers() {
+    document.getElementById('notifications-btn')?.addEventListener('click', () => {
+      renderNotificationsModal();
+      document.getElementById('notifications-modal')?.classList.add('active');
+    });
+    document.getElementById('mark-all-alerts-read-btn')?.addEventListener('click', async () => {
+      if (supabaseClient && AdminState.notifications.length) {
+        const unreadIds = AdminState.notifications.filter(n => !n.is_read).map(n => n.id);
+        if (unreadIds.length) {
+          await supabaseClient.from('notifications').update({ is_read: true }).in('id', unreadIds);
+        }
+      }
+      AdminState.notifications.forEach(n => { n.is_read = true; });
+      renderNotificationsIndicator();
+      renderNotificationsModal();
+    });
+  }
+
+  function renderBlogTable() {
+    const tbody = document.getElementById('blog-posts-tbody');
+    if (!tbody) return;
+    if (!AdminState.blogPosts.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--admin-text-dim);">No blog articles loaded yet. Click "New Article" to draft one.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = AdminState.blogPosts.map(b => `
+      <tr>
+        <td><strong>${escapeHtml(b.title)}</strong><br><small style="color: var(--admin-text-dim);">/${escapeHtml(b.slug)}</small></td>
+        <td>Esthetics &amp; Beauty</td>
+        <td style="font-size: 12.5px; color: var(--admin-text-muted);">${escapeHtml((b.published_at || b.created_at || '').slice(0, 10))}</td>
+        <td><span class="status-badge ${escapeHtml(b.status)}">${escapeHtml(b.status)}</span></td>
+        <td>${escapeHtml(b.author_name || 'Lisa Nicole')}</td>
+        <td>
+          <button type="button" class="btn-outline btn-sm" data-record-action="editBlogPost" data-record="${escapeHtml(b.id)}" aria-label="Edit article ${escapeHtml(b.title)}"><i class="ri-edit-line" aria-hidden="true"></i></button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function initBlogHandlers() {
+    const modal = document.getElementById('blog-modal');
+    document.getElementById('new-blog-post-btn')?.addEventListener('click', () => {
+      document.getElementById('blog-edit-form')?.reset();
+      document.getElementById('edit-blog-id').value = '';
+      document.getElementById('blog-modal-title').textContent = 'Create New Article';
+      modal?.classList.add('active');
+    });
+
+    document.getElementById('save-blog-btn')?.addEventListener('click', async () => {
+      const id = document.getElementById('edit-blog-id').value;
+      const title = document.getElementById('edit-blog-title').value.trim();
+      const rawSlug = document.getElementById('edit-blog-slug').value.trim();
+      const status = document.getElementById('edit-blog-status').value;
+      const excerpt = document.getElementById('edit-blog-excerpt').value.trim();
+      const content = document.getElementById('edit-blog-content').value.trim();
+      if (!title || !content) {
+        alert('Article title and content are required.');
+        return;
+      }
+      const slug = rawSlug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const record = { title, slug, excerpt, content, status, author_name: 'Lisa Nicole' };
+
+      if (supabaseClient) {
+        if (id) {
+          const { error } = await supabaseClient.from('blog_posts').update(record).eq('id', id);
+          if (error) { alert(error.message); return; }
+        } else {
+          const { error } = await supabaseClient.from('blog_posts').insert(record);
+          if (error) { alert(error.message); return; }
+        }
+        await loadInitialData();
+      } else {
+        if (id) {
+          const idx = AdminState.blogPosts.findIndex(b => b.id === id);
+          if (idx > -1) AdminState.blogPosts[idx] = { ...AdminState.blogPosts[idx], ...record };
+        } else {
+          AdminState.blogPosts.unshift({ id: 'draft-' + Date.now(), ...record, created_at: new Date().toISOString() });
+        }
+        renderBlogTable();
+      }
+      modal?.classList.remove('active');
+    });
+  }
+
   function initSettingsHandler() {
     document.getElementById('store-settings-form')?.addEventListener('submit', function (e) {
       e.preventDefault();
       AdminState.settings.merchant_email = document.getElementById('set-merchant-email').value.trim();
       AdminState.settings.merchant_phone = document.getElementById('set-merchant-phone').value.trim();
-      AdminState.settings.shipping_rate = parseFloat(document.getElementById('set-shipping-rate').value) || 5.00;
-      AdminState.settings.free_shipping_threshold = parseFloat(document.getElementById('set-free-shipping').value) || 50.00;
+      AdminState.settings.shipping_rate = parseFloat(document.getElementById('set-shipping-rate').value) || null;
+      AdminState.settings.free_shipping_threshold = parseFloat(document.getElementById('set-free-shipping').value) || null;
       AdminState.settings.announcement = document.getElementById('set-announcement').value.trim();
 
-      alert('Store settings saved successfully!');
+      alert('Draft updated for this session. Store configuration is pending.');
     });
   }
 
@@ -748,7 +1096,7 @@
   function exportOrdersCSV() {
     let csv = 'Order Number,Customer Name,Email,Phone,Destination,Total,Payment Status,Fulfillment Status,Tracking,Date\n';
     AdminState.orders.forEach(o => {
-      csv += `"${o.order_number}","${o.customer_name}","${o.customer_email}","${o.customer_phone}","${o.destination}",${o.total},"${o.payment_status}","${o.fulfilment_status}","${o.tracking_number || ''}","${o.date}"\n`;
+      csv += `"${escapeHtml(o.order_number)}","${escapeHtml(o.customer_name)}","${o.customer_email}","${escapeHtml(o.customer_phone)}","${escapeHtml(o.destination)}",${o.total},"${escapeHtml(o.payment_status)}","${o.fulfilment_status}","${escapeHtml(o.tracking_number || '')}","${o.date}"\n`;
     });
     downloadCSV(csv, `lisa-nicole-orders-${Date.now()}.csv`);
   }
@@ -756,7 +1104,7 @@
   function exportInventoryCSV() {
     let csv = 'Product ID,Product Name,Shade Name,Color Hex,SKU,Physical Stock,Reserved Stock,Available Stock\n';
     AdminState.products.forEach(p => {
-      csv += `"${p.id}","${p.name}","${p.shade}","${p.color}","${p.sku}",${p.stock},${p.reserved || 0},${p.stock - (p.reserved || 0)}\n`;
+      csv += `"${p.id}","${escapeHtml(p.name)}","${escapeHtml(p.shade)}","${/^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : '#d4a373'}","${escapeHtml(p.sku)}",${p.stock},${p.reserved || 0},${p.stock - (p.reserved || 0)}\n`;
     });
     downloadCSV(csv, `lisa-nicole-inventory-${Date.now()}.csv`);
   }
@@ -771,6 +1119,32 @@
     document.body.removeChild(link);
   }
 
+  function initRecordActions() {
+    const workspace = document.getElementById('admin-app-root');
+    const actions = {
+      editProduct: button => AdminActions.editProduct(button.dataset.record),
+      duplicateProduct: button => AdminActions.duplicateProduct(button.dataset.record),
+      archiveProduct: button => AdminActions.archiveProduct(button.dataset.record),
+      openStockAdjust: button => AdminActions.openStockAdjust(
+        button.dataset.record, button.dataset.shade, Number(button.dataset.stock)
+      ),
+      printInvoice: button => AdminActions.printInvoice(button.dataset.record),
+      editBlogPost: button => AdminActions.editBlogPost(button.dataset.record)
+    };
+    workspace.addEventListener('click', event => {
+      const button = event.target.closest('[data-record-action]');
+      if (AdminState.currentUser && button && Object.hasOwn(actions, button.dataset.recordAction)) {
+        actions[button.dataset.recordAction](button);
+      }
+    });
+    workspace.addEventListener('change', event => {
+      const input = event.target;
+      if (!AdminState.currentUser) return;
+      if (input.dataset.fulfillmentRef) AdminActions.updateFulfillment(input.dataset.fulfillmentRef, input.value);
+      if (input.dataset.trackingRef) AdminActions.updateTracking(input.dataset.trackingRef, input.value);
+    });
+  }
+
   // Global Actions API for inline button triggers
   window.AdminActions = {
     editProduct: function (id) {
@@ -778,6 +1152,8 @@
       if (!p) return;
       document.getElementById('edit-prod-id').value = p.id;
       document.getElementById('edit-prod-title').value = p.name;
+      document.getElementById('edit-prod-desc').value = p.description || '';
+      document.getElementById('edit-prod-featured').checked = Boolean(p.featured);
       document.getElementById('edit-prod-category').value = p.category;
       document.getElementById('edit-prod-sku').value = p.sku;
       document.getElementById('edit-prod-price').value = p.price;
@@ -802,7 +1178,7 @@
     archiveProduct: function (id) {
       const p = AdminState.products.find(x => x.id === id);
       if (!p) return;
-      if (confirm(`Archive product "${p.name}"? It will be removed from public storefront.`)) {
+      if (confirm(`Archive "${p.name}" in this session?`)) {
         p.status = 'archived';
         saveProducts();
       }
@@ -827,14 +1203,45 @@
         saveOrders();
       }
     },
+    openOrderDetails: function (orderNumber) {
+      const order = AdminState.orders.find(record => record.order_number === orderNumber);
+      if (!order) return;
+      const modal = document.getElementById('order-details-modal');
+      document.getElementById('order-details-heading').textContent = `Order ${order.order_number}`;
+      document.getElementById('order-details-body').innerHTML = `
+        <dl class="order-summary">
+          <div><dt>Customer</dt><dd>${escapeHtml(order.customer_name)}</dd></div>
+          <div><dt>Payment</dt><dd>${escapeHtml(order.payment_status)}</dd></div>
+          <div><dt>Fulfillment</dt><dd>${escapeHtml(order.fulfilment_status)}</dd></div>
+          <div><dt>Total</dt><dd>${usd.format(order.total)}</dd></div>
+        </dl>
+        <ul class="rank-list">${order.items.map(item => `<li><div><strong>${escapeHtml(item.name)}</strong>
+          <small>${item.qty} × ${usd.format(item.price)}</small></div></li>`).join('')}</ul>
+        <button type="button" class="btn-outline btn-sm order-print">Print packing slip</button>`;
+      modal.querySelector('.order-print').onclick = () => this.printInvoice(orderNumber);
+      modal.classList.add('active');
+    },
+    editBlogPost: function (id) {
+      const b = AdminState.blogPosts.find(x => String(x.id) === String(id));
+      if (!b) return;
+      document.getElementById('edit-blog-id').value = b.id;
+      document.getElementById('edit-blog-title').value = b.title || '';
+      document.getElementById('edit-blog-slug').value = b.slug || '';
+      document.getElementById('edit-blog-status').value = b.status || 'published';
+      document.getElementById('edit-blog-excerpt').value = b.excerpt || '';
+      document.getElementById('edit-blog-content').value = b.content || '';
+      document.getElementById('blog-modal-title').textContent = 'Edit Article';
+      document.getElementById('blog-modal')?.classList.add('active');
+    },
     printInvoice: function (orderNumber) {
       const o = AdminState.orders.find(x => x.order_number === orderNumber);
       if (!o) return;
       const win = window.open('', '_blank');
+      if (!win) return;
       win.document.write(`
         <html>
           <head>
-            <title>Invoice #${o.order_number} - Lisa Nicole NY</title>
+            <title>Invoice #${escapeHtml(o.order_number)} - Lisa Nicole NY</title>
             <style>
               body { font-family: sans-serif; padding: 40px; color: #111; }
               .header { display: flex; justify-content: space-between; border-bottom: 2px solid #111; padding-bottom: 20px; }
@@ -849,20 +1256,20 @@
           <body>
             <div class="header">
               <div class="logo">LISA NICOLE NY LLC<br><small style="font-size:12px; font-weight:normal;">Wantagh, NY 11793 | Lisanicolenyllc@gmail.com</small></div>
-              <div><strong>PACKING SLIP &amp; INVOICE</strong><br>Order: ${o.order_number}<br>Date: ${o.date}</div>
+              <div><strong>PACKING SLIP &amp; INVOICE</strong><br>Order: ${escapeHtml(o.order_number)}<br>Date: ${escapeHtml(o.date)}</div>
             </div>
             <div class="meta">
               <strong>Ship To:</strong><br>
-              ${o.customer_name}<br>
-              ${o.destination}<br>
-              ${o.customer_phone}
+              ${escapeHtml(o.customer_name)}<br>
+              ${escapeHtml(o.destination)}<br>
+              ${escapeHtml(o.customer_phone)}
             </div>
             <table>
               <thead>
                 <tr><th>Item</th><th>Shade</th><th>Qty</th><th>Price</th><th>Total</th></tr>
               </thead>
               <tbody>
-                ${o.items.map(i => `<tr><td>${i.name}</td><td>${i.shade}</td><td>${i.qty}</td><td>$${i.price.toFixed(2)}</td><td>$${(i.price * i.qty).toFixed(2)}</td></tr>`).join('')}
+                ${o.items.map(i => `<tr><td>${escapeHtml(i.name)}</td><td>${escapeHtml(i.shade)}</td><td>${i.qty}</td><td>$${i.price.toFixed(2)}</td><td>$${(i.price * i.qty).toFixed(2)}</td></tr>`).join('')}
               </tbody>
             </table>
             <div class="total">Grand Total: $${o.total.toFixed(2)} USD</div>

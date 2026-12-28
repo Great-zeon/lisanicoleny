@@ -1,3 +1,4 @@
+const { checkoutUnavailable, sandboxQuote } = require('./_shared/checkout-availability');
 /**
  * Netlify Serverless Function: Authoritative PayPal Order Creation
  * Endpoint: POST /.netlify/functions/paypal-create-order
@@ -66,13 +67,9 @@ exports.handler = async function (event, context) {
     requirePayPal: true,
     requireSupabase: true
   });
-  if (!guard.ok) {
-    return {
-      statusCode: guard.statusCode,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: guard.error })
-    };
-  }
+  if (!guard.ok) return checkoutUnavailable(guard.statusCode);
+
+  if (!sandboxQuote(guard, 0)) return checkoutUnavailable();
 
   try {
     const payload = JSON.parse(event.body || '{}');
@@ -111,9 +108,8 @@ exports.handler = async function (event, context) {
       });
     }
 
-    // Proposed shipping rules (awaiting Lisa Nicole's formal confirmation)
-    const shippingCents = calculatedSubtotalCents >= 5000 ? 0 : 500;
-    const totalCents = calculatedSubtotalCents + shippingCents;
+    const { shippingCents, taxCents } = sandboxQuote(guard, calculatedSubtotalCents);
+    const totalCents = calculatedSubtotalCents + shippingCents + taxCents;
     const orderPrefix = guard.isProduction ? 'LISA-' : 'TEST-';
     const internalInvoiceId = orderPrefix + Math.floor(100000 + Math.random() * 900000);
 

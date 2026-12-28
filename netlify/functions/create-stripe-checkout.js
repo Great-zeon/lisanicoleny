@@ -1,3 +1,4 @@
+const { checkoutUnavailable, sandboxQuote } = require('./_shared/checkout-availability');
 /**
  * Netlify Serverless Function: Create Authoritative Stripe Checkout Session
  * Endpoint: POST /.netlify/functions/create-stripe-checkout
@@ -47,13 +48,9 @@ exports.handler = async function (event, context) {
     requireStripe: true,
     requireSupabase: true
   });
-  if (!guard.ok) {
-    return {
-      statusCode: guard.statusCode,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: guard.error })
-    };
-  }
+  if (!guard.ok) return checkoutUnavailable(guard.statusCode);
+
+  if (!sandboxQuote(guard, 0)) return checkoutUnavailable();
 
   try {
     const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
@@ -118,16 +115,15 @@ exports.handler = async function (event, context) {
       });
     }
 
-    // Shipping policy notice: awaiting Lisa Nicole's final business confirmation in site_settings
-    const isFreeShipping = calculatedSubtotalCents >= 5000;
-    if (!isFreeShipping) {
+    const { shippingCents } = sandboxQuote(guard, calculatedSubtotalCents);
+    if (shippingCents > 0) {
       stripeLineItems.push({
         price_data: {
           currency: 'usd',
           product_data: {
-            name: 'Standard Regional Shipping (Pending Merchant Rate Confirmation)'
+            name: 'Sandbox shipping fixture'
           },
-          unit_amount: 500
+          unit_amount: shippingCents
         },
         quantity: 1
       });

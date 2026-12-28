@@ -1,4 +1,25 @@
-/* Beautiful Eye Makeup Glam Preloader (Warm Beige Theme) */
+/* Motion, Surface Tokens & Beautiful Eye Makeup Glam Preloader (Warm Beige Theme) */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::selection {
+  background-color: #d4a373 !important;
+  color: #111111 !important;
+}
+
+::-moz-selection {
+  background-color: #d4a373 !important;
+  color: #111111 !important;
+}
+
+:focus-visible {
+  outline: 2px solid #d4a373 !important;
+  outline-offset: 2px !important;
+}
+
 .preloader {
   position: fixed;
   top: 0;
@@ -174,10 +195,10 @@
 }
 
 .brand-sub {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 3px;
-  color: #b58934;
+  color: #9e7525;
   margin-top: 4px;
 }
 
@@ -248,7 +269,7 @@
 .default-logo,
 .responsive-logo {
   max-width: 128px;
-  transition: all 0.4s;
+  transition: max-width 0.3s var(--ease-out), opacity 0.3s var(--ease-out);
   position: relative;
   margin-right: 30px;
 }
@@ -730,7 +751,7 @@
 
 .site-menu-main .sub-menu--item>a .menu-item-text {
   position: relative;
-  transition: all 0.3s ease;
+  transition: color 0.2s var(--ease-out), width 0.25s var(--ease-out);
 }
 
 .site-menu-main .sub-menu--item>a .menu-item-text::after {
@@ -742,7 +763,7 @@
   height: 2px;
   width: 0;
   background-color: #0A165E;
-  transition: all 0.3s ease;
+  transition: color 0.2s var(--ease-out), width 0.25s var(--ease-out);
 }
 
 .site-menu-main .sub-menu--item>a:hover .menu-item-text::after {
@@ -977,7 +998,7 @@
     height: 100%;
     overflow: hidden;
     transform: translate(-100%);
-    transition: all 0.5s ease;
+    transition: transform 0.32s var(--ease-drawer), opacity 0.25s var(--ease-out), visibility 0.25s;
     z-index: 1099;
   }
 
@@ -1113,7 +1134,7 @@
     z-index: 1098;
     visibility: hidden;
     opacity: 0;
-    transition: all 0.5s ease;
+    transition: transform 0.32s var(--ease-drawer), opacity 0.25s var(--ease-out), visibility 0.25s;
   }
 
   .menu-overlay.active {
@@ -1203,7 +1224,7 @@
 }
 
 ul.site-menu-main .nav-item i {
-  transition: all 0.4s ease-in-out;
+  transition: transform 0.25s var(--ease-out);
 }
 
 ul.site-menu-main .nav-item:hover i {
@@ -1216,7 +1237,7 @@ li.sub-menu--item.nav-item-has-children:hover i {
 
 li.sub-menu--item.nav-item-has-children i {
   transform: rotate(-90deg) !important;
-  transition: all 0.4s ease-in-out;
+  transition: transform 0.25s var(--ease-out);
 }
 
 .single-dropdown-block h3 {
@@ -1258,7 +1279,7 @@ li.sub-menu--item.nav-item-has-children i {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all .4s ease-in-out;
+  transition: transform 0.25s var(--ease-out), background-color 0.2s, color 0.2s, border-color 0.2s;
 }
 
 
@@ -1272,7 +1293,7 @@ li.sub-menu--item.nav-item-has-children i {
   padding: 10px;
   color: #fff;
   font-weight: 600;
-  transition: all 0.4s;
+  transition: max-width 0.3s var(--ease-out), opacity 0.3s var(--ease-out);
   margin-left: 30px;
   position: relative;
   overflow: hidden;
@@ -1283,13 +1304,12 @@ li.sub-menu--item.nav-item-has-children i {
   content: "";
   background: #0F1A54;
   position: absolute;
-  transition: all 0.3s ease-in;
+  transition: width 0.35s var(--ease-out);
   z-index: -1;
   height: 100%;
   left: -35%;
   top: 0;
   transform: skew(30deg);
-  transition-duration: 0.4s;
   transform-origin: top left;
   width: 0;
 }
@@ -1383,7 +1403,7 @@ a.log-in-btn:hover:after {
   align-items: center;
   justify-content: center;
   color: #ffffff !important;
-  transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform 0.25s var(--ease-out), background-color 0.25s, border-color 0.25s, box-shadow 0.25s;
   text-decoration: none !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
 }
@@ -1434,7 +1454,7 @@ a.log-in-btn:hover:after {
 }
 
 /* ==========================================================================
-   Responsive Overflow & Core Web Vitals Layout Shifts Protection
+   Responsive Overflow, Typography, Contrast, A11y & Motion Hardening
    ========================================================================== */
 html,
 body {
@@ -1449,16 +1469,98 @@ body {
   box-sizing: border-box;
 }
 
+/* Fix tight leading in FAQ accordions and readable footer/legal heading tracking */
+.wionfaq-body p {
+  line-height: 1.6em !important;
+}
+
+button.wionfaq-header {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding-top: 0;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wionmain-field label,
+.wionmain-field-textarea label {
+  display: block;
+  font-family: SatoshiBold, Satoshi, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--heading-color);
+  padding-bottom: 15px;
+  margin: 0;
+}
+
+.wionfooter-menu h3,
+.wionfooter-menu h4 {
+  padding-bottom: 24px;
+  font-size: 24px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.wionfooter-textarea h2,
+.legal-content-card h2,
+.legal-content-card h3 {
+  letter-spacing: -0.02em !important;
+}
+
+/* Ensure crisp light copy inside dark bg-heading panels */
+.bg-heading .wionfaq-header h3,
+.bg-heading .wionfaq-body p,
+.bg-heading .wionfaq-data p {
+  color: #f5f2ed !important;
+}
+
+/* Mobile drawer responsiveness & readable active link contrast */
+.wionmenu-wrapper {
+  transition: opacity 0.28s var(--ease-out), visibility 0.28s var(--ease-out) !important;
+}
+
+.wionmenu-wrapper .wionmenu-area {
+  transition: left 0.32s var(--ease-drawer), opacity 0.25s var(--ease-out), visibility 0.25s var(--ease-out) !important;
+  overscroll-behavior: contain;
+}
+
+.wionmobile-menu ul li.wionactive > a {
+  color: #9e7525 !important;
+}
+
+.wionmenu-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+/* Preserve staging banner padding-top when resetting mobile side margins */
 @media (max-width: 768px) {
   body {
     margin: 0 !important;
-    padding: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-bottom: 0 !important;
   }
 
   .container {
     padding-left: 15px !important;
     padding-right: 15px !important;
     max-width: 100% !important;
+  }
+}
+
+@media (max-width: 575px) {
+  .header-logo img {
+    max-width: 132px !important;
+    height: auto !important;
+  }
+
+  .legal-content-card {
+    padding: 24px 20px !important;
   }
 }
 
@@ -1469,6 +1571,29 @@ body {
 button.wiondefault-btn {
   border-radius: 6px !important;
   text-decoration: none !important;
+  touch-action: manipulation;
+}
+
+.btn-cta-dark,
+a.wiondefault-btn.btn-cta-dark,
+button.wiondefault-btn.btn-cta-dark {
+  background-color: #111111 !important;
+  border-color: #111111 !important;
+  color: #ffffff !important;
+}
+
+.btn-cta-dark:hover,
+a.wiondefault-btn.btn-cta-dark:hover,
+button.wiondefault-btn.btn-cta-dark:hover {
+  background-color: #2b2523 !important;
+  border-color: #2b2523 !important;
+  color: #f5deb3 !important;
+}
+
+.wiondefault-btn:active,
+.btn-add-to-cart:active,
+.shop-filter-btn:active {
+  transform: scale(0.97);
 }
 
 /* Images Responsive & Prevent Layout Shifts */
@@ -1492,22 +1617,56 @@ img {
   border: 1.5px solid #d4a373 !important;
   color: #f5deb3 !important;
   text-decoration: none !important;
-  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1) !important;
+  transition: transform 0.2s var(--ease-out), background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out) !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
   cursor: pointer !important;
+  touch-action: manipulation;
 }
 
-.header-cart-btn:hover {
-  background: #d4a373 !important;
-  border-color: #d4a373 !important;
-  color: #111111 !important;
-  transform: translateY(-2px) scale(1.05) !important;
-  box-shadow: 0 6px 18px rgba(212, 163, 115, 0.4) !important;
+@media (hover: hover) and (pointer: fine) {
+  .header-cart-btn:hover {
+    background: #d4a373 !important;
+    border-color: #d4a373 !important;
+    color: #111111 !important;
+    transform: translateY(-2px) scale(1.05) !important;
+    box-shadow: 0 6px 18px rgba(212, 163, 115, 0.4) !important;
+  }
+
+  .social-icon-btn:hover {
+    transform: translateY(-4px) scale(1.12);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
 }
 
 .header-cart-btn svg {
   width: 20px !important;
   height: 20px !important;
+  stroke: #ffffff !important;
+  transition: stroke 0.2s var(--ease-out) !important;
+}
+
+.header-cart-btn:hover svg {
+  stroke: #111111 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preloader-bar-fill,
+  .eye-contour,
+  .lashes-group,
+  .eyeshadow-sweep,
+  .iris-glow,
+  .brush-sweep-group,
+  .sparkle {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
   stroke: #ffffff !important;
   transition: stroke 0.3s ease !important;
   display: block !important;
@@ -1534,4 +1693,92 @@ img {
   border: 2px solid #ffffff !important;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3) !important;
   line-height: 1 !important;
+}
+
+/* Discreet staff portal entrance in footer */
+.footer-admin-link {
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.32;
+  margin-left: 6px;
+  font-size: 0.88em;
+  letter-spacing: 0.02em;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.footer-admin-link:hover,
+.footer-admin-link:focus-visible {
+  opacity: 0.85;
+  text-decoration: underline;
+  outline: none;
+}
+
+/* Service coverage pairs an opaque surface with its own foreground palette. */
+.services-heading { font-size: clamp(42px, 7vw, 90px); line-height: 1.04; letter-spacing: -.045em; }
+.service-coverage {
+  background: #141414;
+  color: #e6e2dc;
+  border: 1px solid #b88b55;
+  border-radius: 12px;
+  padding: clamp(16px, 3vw, 34px);
+  margin-bottom: 42px;
+}
+.service-coverage__labels, .service-coverage__details { display: flex; flex-wrap: wrap; gap: 8px; }
+.service-coverage__labels { margin-bottom: 12px; }
+.service-coverage__label, .service-coverage__detail {
+  background: #29231c;
+  color: #f5deb3;
+  border: 1px solid #a57e51;
+  border-radius: 5px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.service-coverage__label--primary { background: #f3ddae; color: #171717; font-weight: 700; }
+.service-coverage__title { color: #fff; font-size: clamp(21px, 3vw, 27px); line-height: 1.24; margin-bottom: 10px; }
+.service-coverage__body { color: #e6e2dc; font-size: 15px; line-height: 1.65; margin-bottom: 0; }
+.service-coverage__accent { color: #f5deb3; }
+.service-coverage__details { align-items: flex-start; flex-direction: column; }
+.service-coverage__detail { padding: 8px 12px; }
+.light-surface-action, .light-surface-action:hover { background: #171717; border-color: #171717; color: #fff; }
+.footer-admin-link, .footer-admin-link:hover, .footer-admin-link:focus-visible { opacity: 1; text-decoration: underline; }
+.footer-admin-link:focus-visible, .light-surface-action:focus-visible, .wionmenu-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.no-scroll-motion [data-aos] { opacity: 1 !important; transform: none !important; transition: none !important; }
+.wionmenu-wrapper [hidden] { display: none !important; }
+.wionmenu-wrapper button.wionmean-expand {
+  border: 0;
+  background: transparent;
+  min-height: 44px;
+  min-width: 44px;
+  color: inherit;
+  cursor: pointer;
+}
+.wionmenu-wrapper .wionsubmenu.wionopen { display: block; }
+.wionmobile-menu li.wionitem-has-children { position: relative; }
+.wionmobile-menu li.wionitem-has-children > a { padding-right: 48px; }
+.wionmobile-menu li.wionitem-has-children > button.wionmean-expand {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.wionmobile-menu button.wionmean-expand::before { content: '+'; font-size: 18px; }
+.wionmobile-menu button.wionmean-expand[aria-expanded='true']::before { content: '−'; }
+@media (max-width: 991px) {
+  .site-header .row:has(> :is(.col, .col-auto) .wionmenu-toggle) {
+    flex-wrap: nowrap;
+  }
+  .site-header .row:has(> :is(.col, .col-auto) .wionmenu-toggle) > :has(> .header-logo) {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: auto;
+  }
+  .site-header .row:has(> :is(.col, .col-auto) .wionmenu-toggle) > :has(> .wionmain-menu-item) {
+    display: none;
+  }
+  .site-header .wionheader-menu .site-navbar {
+    padding-inline: 0;
+    margin-inline: 0;
+  }
 }

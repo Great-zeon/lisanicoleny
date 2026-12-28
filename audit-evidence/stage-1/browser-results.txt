@@ -1,0 +1,17 @@
+PASS staff gate: anonymous
+PASS staff gate: expired
+PASS staff gate: invalid
+PASS staff gate: customer
+PASS dashboard width: 768
+PASS dashboard width: 390
+PASS dashboard width: 320
+PASS dashboard width: 1024
+PASS dashboard width: 1280
+PASS dashboard width: 1440
+PASS dashboard width: 1920
+PASS dashboard state: owner
+PASS dashboard state: failed-read
+PASS services and mobile navigation
+PASS shopping bag persists and checkout stays unavailable
+PASS WebKit dashboard and storefront
+PASS product draft controls round-trip in session without writing browser storage

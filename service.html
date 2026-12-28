@@ -42,7 +42,7 @@
   <!-- Code Editor  -->
   <link rel="stylesheet" href="assets/css/main.css">
   <link rel="stylesheet" href="assets/css/app.min.css">
-  <link rel=\"stylesheet\" href=\"assets/css/shop.css\">
+  <link rel="stylesheet" href="assets/css/shop.css">
 
   <!-- Custom Internal Styles: Wheat Theme & Compact Calendly Chat Icon Beside Scroll Circle -->
   <style>
@@ -354,7 +354,7 @@
             <img src="assets/images/logo.png" alt="logo" width="180" height="90" loading="eager" fetchpriority="high">
           </a>
         </div>
-        <button class="wionmenu-toggle mobile">
+        <button type="button" class="wionmenu-toggle mobile" aria-label="Close mobile navigation">
           <i class="ri-close-line"></i>
         </button>
       </div>
@@ -476,7 +476,7 @@
           <div class="wionheader-menu ms-2">
             <nav class="navbar site-navbar justify-content-between">
               <!-- mobile menu trigger -->
-              <button class="wionmenu-toggle d-inline-block d-lg-none">
+              <button type="button" class="wionmenu-toggle d-inline-block d-lg-none" aria-label="Open mobile navigation">
                 <span></span>
               </button>
             </nav>
@@ -527,25 +527,25 @@
               <div class="wionsidebar-social">
                 <ul>
                   <li>
-                    <a href="https://www.tiktok.com/@lisaf8829" target="_blank" rel="noopener noreferrer">
+                    <a href="https://www.tiktok.com/@lisaf8829" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
                       <img class="social-show" src="assets/images/svg/fb.svg" alt="" loading="lazy" decoding="async">
                       <img class="social-hide" src="assets/images/svg/fb.svg" alt="" loading="lazy" decoding="async">
                     </a>
                   </li>
                   <li>
-                    <a href="https://www.tiktok.com/@lisaf8829" target="_blank" rel="noopener noreferrer">
+                    <a href="https://www.tiktok.com/@lisaf8829" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
                       <img class="social-show" src="assets/images/svg/in.svg" alt="" loading="lazy" decoding="async">
                       <img class="social-hide" src="assets/images/svg/in.svg" alt="" loading="lazy" decoding="async">
                     </a>
                   </li>
                   <li>
-                    <a href="https://www.instagram.com/lilifi777/" target="_blank" rel="noopener noreferrer">
+                    <a href="https://www.instagram.com/lilifi777/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                       <img class="social-show" src="assets/images/svg/ins.svg" alt="" loading="lazy" decoding="async">
                       <img class="social-hide" src="assets/images/svg/ins.svg" alt="" loading="lazy" decoding="async">
                     </a>
                   </li>
                   <li>
-                    <a href="https://www.tiktok.com/@lisaf8829" target="_blank" rel="noopener noreferrer">
+                    <a href="https://www.tiktok.com/@lisaf8829" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
                       <img class="social-show" src="assets/images/svg/twter.svg" alt="" loading="lazy" decoding="async">
                       <img class="social-hide" src="assets/images/svg/twter.svg" alt="" loading="lazy" decoding="async">
                     </a>
@@ -554,7 +554,7 @@
               </div>
             </div>
             <div class="mt-50 wionsidebar-content3">
-              <p>© 2026 Lisa Nicole (LisaNicoleNY LLC). All Rights Reserved.</p>
+              <p>© 2026 Lisa Nicole (LisaNicoleNY LLC). All Rights Reserved. <a href="admin/index.html" class="footer-admin-link" title="Staff Portal" aria-label="Staff Portal">Portal</a></p>
             </div>
           </div>
         </div>
@@ -572,35 +572,35 @@
         <div class="wionsub-title aos-init" data-aos-delay="400" data-aos="fade-up">
           <p>Licensed Esthetician &amp; MUA Services</p>
         </div>
-        <h2 class="aos-init" data-aos-delay="500" data-aos="fade-up">Our services</h2>
+        <h1 class="services-heading aos-init" data-aos-delay="500" data-aos="fade-up">Our services</h1>
       </div>
 
       <!-- Service Coverage & Virtual Nationwide Banner -->
-      <div class="service-coverage-box mb-50 aos-init" data-aos="fade-up" data-aos-delay="550" style="background: #141414 !important; border: 1.5px solid #d4a373 !important; border-radius: 12px; padding: 32px 35px; margin-bottom: 45px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);">
+      <section aria-labelledby="service-coverage-heading" class="service-coverage aos-init" data-aos="fade-up" data-aos-delay="550">
         <div class="row align-items-center">
           <div class="col-lg-8 mb-4 mb-lg-0">
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-              <span style="display: inline-block; background: #d4a373; color: #111111; padding: 5px 14px; border-radius: 4px; font-weight: 800; font-size: 11.5px; text-transform: uppercase; letter-spacing: 1px;">Service Coverage</span>
-              <span style="display: inline-block; background: rgba(212, 163, 115, 0.18); color: #f5deb3; border: 1px solid rgba(212, 163, 115, 0.5); padding: 5px 14px; border-radius: 4px; font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px;">Local Travel &amp; Global Virtual</span>
+            <div class="service-coverage__labels">
+              <span class="service-coverage__label service-coverage__label--primary">Service Coverage</span>
+              <span class="service-coverage__label">Local Travel &amp; Global Virtual</span>
             </div>
-            <h3 style="font-size: 26px; font-weight: 800; color: #ffffff !important; margin-bottom: 12px; line-height: 1.35; letter-spacing: -0.3px;">In-Person Travel Locations &amp; Virtual Services Worldwide</h3>
-            <p style="color: #e6e2dc !important; font-size: 15px; line-height: 1.75; margin-bottom: 0;">
-              Lisa Nicole travels directly to clients for on-location makeup artistry, esthetics &amp; bridal glam across <strong style="color: #f5deb3 !important; font-weight: 700;">Wantagh (Main Studio), Long Island, New York City (NYC), Queens &amp; Brooklyn</strong>. 
-              Looking for expert care outside NY? Lisa also provides <strong style="color: #f5deb3 !important; font-weight: 700;">virtual consultations, skin diagnostics, remote glam planning &amp; custom beauty coaching to clients across all 50 U.S. states and internationally worldwide!</strong>
+            <h2 id="service-coverage-heading" class="service-coverage__title">In-Person Travel Locations &amp; Virtual Services Worldwide</h2>
+            <p class="service-coverage__body">
+              Lisa Nicole travels directly to clients for on-location makeup artistry, esthetics &amp; bridal glam across <strong class="service-coverage__accent">Wantagh (Main Studio), Long Island, New York City (NYC), Queens &amp; Brooklyn</strong>.
+              Looking for expert care outside NY? Lisa also provides <strong class="service-coverage__accent">virtual consultations, skin diagnostics, remote glam planning &amp; custom beauty coaching to clients across all 50 U.S. states and internationally worldwide!</strong>
             </p>
           </div>
           <div class="col-lg-4 text-lg-end">
-            <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start; justify-content: center;" class="align-items-lg-end">
-              <div style="display: inline-flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid #d4a373; padding: 10px 18px; border-radius: 6px; color: #f5deb3 !important; font-weight: 700; font-size: 13.5px;">
-                <i class="ri-map-pin-user-fill" style="font-size: 18px; color: #d4a373;"></i> On-Location Travel (NYC &amp; LI)
+            <div class="service-coverage__details">
+              <div class="service-coverage__detail">
+                <i aria-hidden="true" class="ri-map-pin-2-fill"></i> On-Location Travel (NYC &amp; LI)
               </div>
-              <div style="display: inline-flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid #d4a373; padding: 10px 18px; border-radius: 6px; color: #f5deb3 !important; font-weight: 700; font-size: 13.5px;">
-                <i class="ri-global-line" style="font-size: 18px; color: #d4a373;"></i> Virtual: All 50 States &amp; Overseas
+              <div class="service-coverage__detail">
+                <i aria-hidden="true" class="ri-arrow-right-up-line"></i> Virtual: All 50 States &amp; Overseas
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <div class="wionservice-main-box card-sticky mb-40">
         <div class="row">
@@ -844,7 +844,7 @@
             <h2 class="aos-init" data-aos-delay="500" data-aos="fade-up">Ready to enhance your glow? <span
                 style="color: wheat;">Book your beauty session with Lisa Nicole today!</span></h2>
             <div class="wioncta-btn mt-80 aos-init" data-aos-delay="600" data-aos="fade-up">
-              <a class='wiondefault-btn white-outline' href='contact.html'
+              <a class='wiondefault-btn light-surface-action' href='contact.html'
                 style="background-color: wheat; border-color: beige; color: #111111;">Book Appointment
                 <span class="wionbutton-icon">
                   <img class="arry1" src="assets/images/svg/arrow-white.svg" alt="" loading="lazy" decoding="async">
@@ -872,7 +872,7 @@
               <div class="col-xl-5 offset-xl-1">
                 <div class="wionfooter-menu-wraper pl-30">
                   <div class="wionfooter-menu">
-                    <h4>Navigation</h4>
+                    <h3>Navigation</h3>
                     <ul>
                       <li><a href='index.html'>Home</a></li>
                       <li><a href='about.html'>About</a></li>
@@ -886,7 +886,7 @@
                     </ul>
                   </div>
                   <div class="wionfooter-menu">
-                    <h4>Service Areas</h4>
+                    <h3>Service Areas</h3>
                     <ul>
                       <li><a href='location-wantagh.html'>Wantagh, NY (Studio)</a></li>
                       <li><a href='location-long-island.html'>Long Island, NY</a></li>
@@ -898,7 +898,7 @@
                     </ul>
                   </div>
                   <div class="wionfooter-menu">
-                    <h4>Follow Us</h4>
+                    <h3>Follow Us</h3>
                     <div class="social-icons-wrapper">
                       <a href="https://www.instagram.com/lilifi777/" target="_blank" rel="noopener noreferrer"
                         class="social-icon-btn instagram" title="Instagram (@lilifi777)" aria-label="Instagram">
@@ -939,7 +939,7 @@
               </a>
             </div>
             <div class="wionfooter-bottom-text">
-              <p>© 2026 Lisa Nicole (LisaNicoleNY LLC). All Rights Reserved.</p>
+              <p>© 2026 Lisa Nicole (LisaNicoleNY LLC). All Rights Reserved. <a href="admin/index.html" class="footer-admin-link" title="Staff Portal" aria-label="Staff Portal">Portal</a></p>
             </div>
           </div>
         </div>

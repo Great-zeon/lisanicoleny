@@ -28,11 +28,12 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   WION MAP JS INIT
   END IMAGE SCROLL ROTATE JS INIT
   WION GSAP IMAGE ANIMATION JS INIT
-  
+
   /*--------------------------------------------------------------
   CUSTOM PRE DEFINE FUNCTION
   ------------------------------------------------------------*/
   /* is_exist() */
+  if (!$) return;
   jQuery.fn.is_exist = function () {
     return this.length;
   };
@@ -41,7 +42,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   --------------------------------------------------------------*/
   $(".wionheader-triger").on("click", function (e) {
     $(".wionsidemenu-column, .offcanvas-overlay").addClass("active");
-    event.preventDefault(e);
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
   });
   $(".wionsidemenu-close, .offcanvas-overlay").on("click", function () {
     $(".wionsidemenu-column, .offcanvas-overlay").removeClass("active");
@@ -87,20 +88,22 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   --------------------------------------------------------------*/
 
   var progressPath = document.querySelector(".progress-wrap path");
-  var pathLength = progressPath.getTotalLength();
-  progressPath.style.transition = progressPath.style.WebkitTransition = "none";
-  progressPath.style.strokeDasharray = pathLength + " " + pathLength;
-  progressPath.style.strokeDashoffset = pathLength;
-  progressPath.getBoundingClientRect();
-  progressPath.style.transition = progressPath.style.WebkitTransition = "stroke-dashoffset 10ms linear";
-  var updateProgress = function updateProgress() {
-    var scroll = $(window).scrollTop();
-    var height = $(document).height() - $(window).height();
-    var progress = pathLength - scroll * pathLength / height;
-    progressPath.style.strokeDashoffset = progress;
-  };
-  updateProgress();
-  $(window).scroll(updateProgress);
+  if (progressPath) {
+    var pathLength = progressPath.getTotalLength();
+    progressPath.style.transition = progressPath.style.WebkitTransition = "none";
+    progressPath.style.strokeDasharray = pathLength + " " + pathLength;
+    progressPath.style.strokeDashoffset = pathLength;
+    progressPath.getBoundingClientRect();
+    progressPath.style.transition = progressPath.style.WebkitTransition = "stroke-dashoffset 10ms linear";
+    var updateProgress = function updateProgress() {
+      var scroll = $(window).scrollTop();
+      var height = $(document).height() - $(window).height();
+      var progress = height > 0 ? (pathLength - scroll * pathLength / height) : pathLength;
+      progressPath.style.strokeDashoffset = progress;
+    };
+    updateProgress();
+    $(window).scroll(updateProgress);
+  }
   var offset = 50;
   var duration = 550;
   jQuery(window).on("scroll", function () {
@@ -112,16 +115,17 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   });
   jQuery(".progress-wrap").on("click", function (event) {
     event.preventDefault();
+    var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     jQuery("html, body").animate({
       scrollTop: 0
-    }, duration);
+    }, prefersReduced ? 0 : duration);
     return false;
   });
   /*--------------------------------------------------------------
   WION CTA SLIDER JS INIT
   --------------------------------------------------------------*/
   var t_slider = $(".wioncta-slider-init");
-  if (t_slider.is_exist()) {
+  if ($.fn.slick && t_slider.is_exist()) {
     t_slider.slick({
       slidesToShow: 1,
       slidesToScroll: 1,
@@ -148,7 +152,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   WION CTA SLIDER JS INIT2
   --------------------------------------------------------------*/
   var t_slider2 = $(".wioncta-slider-init2");
-  if (t_slider2.is_exist()) {
+  if ($.fn.slick && t_slider2.is_exist()) {
     t_slider2.slick({
       slidesToShow: 1,
       slidesToScroll: 1,
@@ -176,7 +180,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   /*--------------------------------------------------------------
   WION TESTIMONIAL JS INIT
   --------------------------------------------------------------*/
-  var $carousel = $(".slick-slide-active").slick({
+  var $carousel = $.fn.slick && $(".slick-slide-active").length && $(".slick-slide-active").slick({
     slidesToShow: 3,
     slidesToScroll: 1,
     dots: false,
@@ -196,29 +200,39 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
     }]
   });
 
-  // WION HOVER REVEAL START JS INIT
+  // WION HOVER REVEAL START JS INIT (rAF-throttled, desktop hover pointers only)
   var hoverItem = document.querySelectorAll(".wionhover-reveal-item");
-  function moveImage(e, hoverItem, index) {
-    var item = hoverItem.getBoundingClientRect();
+  var canHover = !window.matchMedia || window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  function moveImage(e, itemEl, index) {
+    var item = itemEl.getBoundingClientRect();
     var x = e.clientX - item.x;
     var y = e.clientY - item.y;
-    if (hoverItem.children[index]) {
-      hoverItem.children[index].style.transform = "translate(".concat(x, "px, ").concat(y, "px)");
+    if (itemEl.children[index]) {
+      itemEl.children[index].style.transform = "translate(".concat(x, "px, ").concat(y, "px)");
     }
   }
-  hoverItem.forEach(function (item, i) {
-    item.addEventListener("mousemove", function (e) {
-      setInterval(moveImage(e, item, 1), 50);
+  if (canHover) {
+    hoverItem.forEach(function (item) {
+      var rafId = null;
+      item.addEventListener("mousemove", function (e) {
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(function () {
+          moveImage(e, item, 1);
+          rafId = null;
+        });
+      });
     });
-  });
+  }
 
   /*--------------------------------------------------------------
   WION AOS ANIMATION JS INIT
   --------------------------------------------------------------*/
-  AOS.init({
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.toggle("no-scroll-motion", reduceMotion || !window.AOS);
+  if (window.AOS) AOS.init({
     once: true,
-    // Ensure animations can trigger multiple times
-    duration: 800
+    duration: reduceMotion ? 0 : 600,
+    disable: reduceMotion
   });
 
   /*--------------------------------------------------------------
@@ -260,8 +274,8 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
     });
   }
   $(function () {
-    WION_text_invert();
-    WION_text_invert_2();
+    if (!reduceMotion && window.SplitText && window.gsap) WION_text_invert();
+    if (!reduceMotion && window.SplitText && window.gsap) WION_text_invert_2();
   });
 
   /*--------------------------------------------------------------
@@ -269,7 +283,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   --------------------------------------------------------------*/
 
   var i_slider_data = $(".wionbrand-slider-js-init");
-  if (i_slider_data.is_exist()) {
+  if ($.fn.slick && i_slider_data.is_exist()) {
     i_slider_data.slick({
       slidesToShow: 3,
       slidesToScroll: 1,
@@ -292,7 +306,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   WION BRAND JS INIT2
   --------------------------------------------------------------*/
   var i_slider_data = $(".wionbrand-slider-js-init2");
-  if (i_slider_data.is_exist()) {
+  if ($.fn.slick && i_slider_data.is_exist()) {
     i_slider_data.slick({
       slidesToShow: 3,
       slidesToScroll: 1,
@@ -328,7 +342,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   --------------------------------------------------------------*/
 
   var i_slider_data = $(".wionportfolio-slider-js-init");
-  if (i_slider_data.is_exist()) {
+  if ($.fn.slick && i_slider_data.is_exist()) {
     i_slider_data.slick({
       slidesToShow: 3,
       slidesToScroll: 1,
@@ -386,14 +400,14 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
       });
     });
   }
-  $(window).on("resize", function () {}); // end window resize
+  $(window).on("resize", function () { }); // end window resize
 
   /*===========================================
       =    On Load Function      =
   =============================================*/
   $(window).on("load", function () {
     preloader();
-    $(".mcs-horizontal").mCustomScrollbar({
+    if ($.fn.mCustomScrollbar) $(".mcs-horizontal").mCustomScrollbar({
       axis: "x",
       theme: "dark-thick",
       autoExpandScrollbar: true,
@@ -411,7 +425,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   --------------------------------------------------------------*/
 
   var t_slider = $(".wiont-slider-init2");
-  if (t_slider.is_exist()) {
+  if ($.fn.slick && t_slider.is_exist()) {
     t_slider.slick(_defineProperty(_defineProperty(_defineProperty({
       slidesToShow: 1,
       slidesToScroll: 1,
@@ -426,7 +440,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   WION MAP JS INIT
   ------------------------------------------------------------*/
   var google_map = $("#map");
-  if (google_map.is_exist()) {
+  if (google_map.is_exist() && window.google?.maps) {
     var init = function init() {
       var mapOptions = {
         zoom: 11,
@@ -532,11 +546,11 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
       var mapElement = document.getElementById("map");
       var map = new google.maps.Map(mapElement, mapOptions);
       var marker = new google.maps.Marker({
-        position: new google.maps.LatLng(40.67, -73.94),
+        position: new google.maps.LatLng(40.6729, -73.5098),
         map: map,
-        title: "WION"
+        title: "Lisa Nicole NY Studio"
       });
-      var contentString = '<div id="content">' + '<div id="tpw">' + "<h3>WION" + "</div>";
+      var contentString = '<div id="content"><div id="tpw"><h3>Lisa Nicole NY Studio</h3><p>Wantagh, NY 11793</p></div></div>';
       var infowindow = new google.maps.InfoWindow({
         content: contentString,
         maxWidth: 280
@@ -557,7 +571,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
     = WION IMAGE SCROLL ROTATE JS INIT      =
   =============================================*/
 
-  var swiper = new Swiper(".wionabout-thumb-slider", {
+  if (window.Swiper && $(".wionabout-thumb-slider").length) new Swiper(".wionabout-thumb-slider", {
     effect: "coverflow",
     loop: true,
     speed: 2500,
@@ -594,114 +608,116 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
     =    WION GSAP IMAGE ANIMATION JS INIT      =
   =============================================*/
 
-  gsap.registerPlugin(ScrollTrigger);
-  var tl = gsap.timeline({
-    scrollTrigger: {
-      trigger: ".wionabout-animation-wraper",
-      start: "top top",
-      end: "+=110%",
-      scrub: 1.2,
-      pin: true,
-      anticipatePin: 1
-    }
-  });
-  tl.to("#image-tl", {
-    x: "-90vw",
-    y: "-90vh",
-    rotation: -15
-  }, 0);
-  tl.to("#image-tr", {
-    x: "80vw",
-    y: "-80vh",
-    rotation: 15
-  }, 0);
-  tl.to("#image-bl", {
-    x: "-75vw",
-    y: "80vh",
-    rotation: -15
-  }, 0);
-  tl.to("#image-br", {
-    x: "75vw",
-    y: "80vh",
-    rotation: 15
-  }, 0);
-  tl.from(".text-content", {
-    opacity: 0,
-    scale: 0.8,
-    duration: 0.6
-  }, 0);
+  if (!reduceMotion && window.gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    var tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: ".wionabout-animation-wraper",
+        start: "top top",
+        end: "+=110%",
+        scrub: 1.2,
+        pin: true,
+        anticipatePin: 1
+      }
+    });
+    tl.to("#image-tl", {
+      x: "-90vw",
+      y: "-90vh",
+      rotation: -15
+    }, 0);
+    tl.to("#image-tr", {
+      x: "80vw",
+      y: "-80vh",
+      rotation: 15
+    }, 0);
+    tl.to("#image-bl", {
+      x: "-75vw",
+      y: "80vh",
+      rotation: -15
+    }, 0);
+    tl.to("#image-br", {
+      x: "75vw",
+      y: "80vh",
+      rotation: 15
+    }, 0);
+    tl.from(".text-content", {
+      opacity: 0,
+      scale: 0.8,
+      duration: 0.6
+    }, 0);
 
-  /*===========================================
-    =    WION IMAGE SCROLL ROTATE JS INIT      =
-  =============================================*/
+    /*===========================================
+      =    WION IMAGE SCROLL ROTATE JS INIT      =
+    =============================================*/
 
-  gsap.registerPlugin(ScrollTrigger);
-  gsap.to(".box", {
-    rotation: -15,
-    scrollTrigger: {
-      trigger: ".animation-container",
-      start: "top center",
-      end: "bottom center",
-      scrub: true // smooth scroll-link
-    }
-  });
-  gsap.registerPlugin(ScrollTrigger);
-  gsap.to(".box3", {
-    rotation: 15,
-    scrollTrigger: {
-      trigger: ".animation-container",
-      start: "top center",
-      end: "left top",
-      scrub: true // smooth scroll-link
-    }
-  });
-  gsap.registerPlugin(ScrollTrigger);
-  gsap.to(".box4", {
-    rotation: -30,
-    scrollTrigger: {
-      trigger: ".animation-container",
-      start: "top center",
-      end: "left top",
-      scrub: true // smooth scroll-link
-    }
-  });
-  gsap.registerPlugin(ScrollTrigger);
-  gsap.to(".box5", {
-    rotation: 30,
-    scrollTrigger: {
-      trigger: ".animation-container",
-      start: "top center",
-      end: "left top",
-      scrub: true // smooth scroll-link
-    }
-  });
-  gsap.registerPlugin(ScrollTrigger);
-  gsap.to(".box6", {
-    rotation: -15,
-    scrollTrigger: {
-      trigger: ".animation-container",
-      start: "top center",
-      end: "left top",
-      scrub: true // smooth scroll-link
-    }
-  });
-  gsap.registerPlugin(ScrollTrigger);
-  gsap.to(".box7", {
-    rotation: 15,
-    scrollTrigger: {
-      trigger: ".animation-container",
-      start: "top center",
-      end: "left top",
-      scrub: true // smooth scroll-link
-    }
-  });
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(".box", {
+      rotation: -15,
+      scrollTrigger: {
+        trigger: ".animation-container",
+        start: "top center",
+        end: "bottom center",
+        scrub: true // smooth scroll-link
+      }
+    });
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(".box3", {
+      rotation: 15,
+      scrollTrigger: {
+        trigger: ".animation-container",
+        start: "top center",
+        end: "left top",
+        scrub: true // smooth scroll-link
+      }
+    });
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(".box4", {
+      rotation: -30,
+      scrollTrigger: {
+        trigger: ".animation-container",
+        start: "top center",
+        end: "left top",
+        scrub: true // smooth scroll-link
+      }
+    });
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(".box5", {
+      rotation: 30,
+      scrollTrigger: {
+        trigger: ".animation-container",
+        start: "top center",
+        end: "left top",
+        scrub: true // smooth scroll-link
+      }
+    });
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(".box6", {
+      rotation: -15,
+      scrollTrigger: {
+        trigger: ".animation-container",
+        start: "top center",
+        end: "left top",
+        scrub: true // smooth scroll-link
+      }
+    });
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(".box7", {
+      rotation: 15,
+      scrollTrigger: {
+        trigger: ".animation-container",
+        start: "top center",
+        end: "left top",
+        scrub: true // smooth scroll-link
+      }
+    });
+  }
 
   /*===========================================
     =    Preloader      =
   =============================================*/
   function preloader() {
     if ($(".preloader").length) {
-      $(".preloader").fadeOut(300, function() {
+      $(".preloader").fadeOut(300, function () {
         $(this).hide();
       });
     }
@@ -716,22 +732,56 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
 
 // add thumb anim
 
-gsap.registerPlugin(ScrollTrigger);
-gsap.timeline({
-  scrollTrigger: {
-    trigger: ".wionhero-section3",
-    start: "top top",
-    end: "+=2000",
-    scrub: true,
-    pin: ".wionhome-3-thumb-wrap"
+if (window.gsap && window.ScrollTrigger && document.querySelector(".wionhero-section3") &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  gsap.registerPlugin(ScrollTrigger);
+  gsap.timeline({
+    scrollTrigger: {
+      trigger: ".wionhero-section3",
+      start: "top top",
+      end: "+=2000",
+      scrub: true,
+      pin: ".wionhome-3-thumb-wrap"
+    }
+  }).fromTo(".left-rotate img", {
+    y: -350
+  }, {
+    y: -2500
+  }).fromTo(".right-rotate img", {
+    y: -600
+  }, {
+    y: -3000
+  }, 0 // start at same time as left image
+  );
+}
+
+// Discreet Staff Dashboard Access:
+// 1. Keyboard shortcut: Ctrl+Shift+A or Cmd+Shift+A from any page
+window.addEventListener('keydown', function (e) {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+    e.preventDefault();
+    window.location.href = window.location.pathname.includes('/admin/') ? '../index.html' : 'admin/index.html';
   }
-}).fromTo(".left-rotate img", {
-  y: -350
-}, {
-  y: -2500
-}).fromTo(".right-rotate img", {
-  y: -600
-}, {
-  y: -3000
-}, 0 // start at same time as left image
-);
+});
+
+// 2. Triple-click on footer copyright text
+document.addEventListener('DOMContentLoaded', function () {
+  var footerTexts = document.querySelectorAll('.wionfooter-bottom-text p');
+  footerTexts.forEach(function (el) {
+    var clicks = 0;
+    var timer = null;
+    el.style.cursor = 'default';
+    el.addEventListener('click', function (ev) {
+      // Don't intercept if clicking an actual link directly
+      if (ev.target && ev.target.tagName === 'A') return;
+      clicks++;
+      clearTimeout(timer);
+      if (clicks >= 3) {
+        clicks = 0;
+        window.location.href = 'admin/index.html';
+      } else {
+        timer = setTimeout(function () { clicks = 0; }, 500);
+      }
+    });
+  });
+});

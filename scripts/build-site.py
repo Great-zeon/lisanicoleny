@@ -13,7 +13,9 @@ import os
 import re
 import shutil
 import sys
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DIST_DIR = os.path.join(ROOT_DIR, "dist")
@@ -297,6 +299,14 @@ def build():
 
     # 5. Robots, Sitemap, & Headers isolation per deploy context
     if is_prod:
+        # Catch missing targets in the actual deploy output, including clean
+        # aliases whose canonical content is stored as a flat HTML document.
+        sitemap = ET.parse(os.path.join(ROOT_DIR, "sitemap.xml"))
+        for location in sitemap.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc"):
+            path = urlparse(location.text or "").path.strip("/")
+            candidates = [path, path + ".html", os.path.join(path, "index.html")]
+            if not any(os.path.isfile(os.path.join(DIST_DIR, candidate)) for candidate in candidates):
+                raise RuntimeError(f"Published sitemap route has no built page: /{path}")
         shutil.copy2(os.path.join(ROOT_DIR, "robots.txt"), os.path.join(DIST_DIR, "robots.txt"))
         shutil.copy2(os.path.join(ROOT_DIR, "sitemap.xml"), os.path.join(DIST_DIR, "sitemap.xml"))
         shutil.copy2(os.path.join(ROOT_DIR, "_headers"), os.path.join(DIST_DIR, "_headers"))

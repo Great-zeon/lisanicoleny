@@ -363,6 +363,9 @@ def run_jsc_function_test(fn_rel_path, event_obj, env_overrides):
         guard_abs: open(guard_abs, "r", encoding="utf-8").read(),
         fn_abs: open(fn_abs, "r", encoding="utf-8").read(),
     }
+    checkout_policy = os.path.join(ROOT, "netlify/functions/_shared/checkout-availability.js")
+    with open(checkout_policy, encoding="utf-8") as policy:
+        files_map[checkout_policy] = policy.read()
     if os.path.isfile(build_ctx_abs):
         files_map[build_ctx_abs] = open(build_ctx_abs, "r", encoding="utf-8").read()
     harness_full = f"""
@@ -708,6 +711,7 @@ def test_suite():
 
     # Verify positive staging checkout tags order as TEST- and isTestOrder: true (mocked Stripe)
     res_pos_stg = run_jsc_function_test("netlify/functions/create-stripe-checkout.js", stripe_event, {
+        "LN_SANDBOX_CHECKOUT_FIXTURE": "enabled",
         "CONTEXT": "branch-deploy",
         "BRANCH": "staging",
         "LN_DEPLOY_ENV": "staging",
@@ -724,6 +728,28 @@ def test_suite():
           and str(body_stg.get("orderNumber", "")).startswith("TEST-")
           and body_stg.get("resolvedEnv") == "staging",
           "Positive staging build-context Stripe checkout executes sandbox path & marks TEST- order")
+
+    # The same endpoints are closed with valid provider credentials and no approved checkout.
+    for context, build_branch, mode in (("branch-deploy", "staging", "sandbox"), ("production", "main", "production")):
+        hosted = context == "production"
+        checkout_env = {
+            "CONTEXT": context,
+            "BRANCH": build_branch,
+            "LN_DEPLOY_ENV": "production" if hosted else "staging",
+            "STRIPE_SECRET_KEY": "sk_live_TESTPLACEHOLDER" if hosted else "sk_test_FAKEVALIDKEY",
+            "PAYPAL_CLIENT_ID": "PAYPAL_FIXTURE_ID",
+            "PAYPAL_CLIENT_SECRET": "PAYPAL_FIXTURE_SECRET",
+            "PAYPAL_ENVIRONMENT": mode,
+            "SUPABASE_URL": "https://prodref999.supabase.co" if hosted else "https://stagingproj123.supabase.co",
+            "PROD_SUPABASE_PROJECT_REF": "prodref999",
+            "SUPABASE_SERVICE_ROLE_KEY": "srv_fake",
+        }
+        if hosted:
+            checkout_env["LN_SANDBOX_CHECKOUT_FIXTURE"] = "enabled"
+        for endpoint in ("create-stripe-checkout", "paypal-create-order", "paypal-capture-order"):
+            closed = run_jsc_function_test(f"netlify/functions/{endpoint}.js", stripe_event, checkout_env)
+            check(closed.get("response", {}).get("statusCode") == 503 and not closed["externalCalls"],
+                  f"{context} {endpoint} denies unapproved checkout before provider contact")
 
     # Verify Stripe webhook rejects mismatched livemode (test event -> prod, live event -> staging)
     # without relying on invented whsec_live_/whsec_test_ secret prefixes
@@ -975,6 +1001,7 @@ def test_suite():
         "SUPABASE_SERVICE_ROLE_KEY": "srv_fake",
     })
     lambda_stg_ok = run_jsc_function_test("netlify/functions/create-stripe-checkout.js", stripe_event, {
+        "LN_SANDBOX_CHECKOUT_FIXTURE": "enabled",
         "LN_DEPLOY_ENV": "staging",
         "STRIPE_SECRET_KEY": "sk_test_STAGING_KEY",
         "SUPABASE_URL": "https://stagingproj123.supabase.co",
