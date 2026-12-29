@@ -65,7 +65,9 @@ function validateRuntimeEnvironment(opts = {}) {
 
   const runtimeContext = env.CONTEXT || '';
   const runtimeBranch = env.BRANCH || '';
-  const declaredEnv = env.LN_DEPLOY_ENV || '';
+  const manualPublicRelease = buildMeta?.built === true && buildMeta.manualPublicRelease === true &&
+    buildMeta.context === 'production' && buildMeta.branch === 'master' && buildMeta.resolvedEnv === 'production';
+  const declaredEnv = env.LN_DEPLOY_ENV || (manualPublicRelease ? 'production' : '');
 
   // Determine authoritative context & branch
   const context = (buildMeta && buildMeta.context) || runtimeContext;
@@ -116,11 +118,11 @@ function validateRuntimeEnvironment(opts = {}) {
   // Enforce strict matrix between Netlify built-in CONTEXT, BRANCH, and LN_DEPLOY_ENV
   let resolvedEnv = null;
   if (context === 'production') {
-    if (branch !== 'main' || declaredEnv !== 'production') {
+    if ((branch !== 'main' && !manualPublicRelease) || declaredEnv !== 'production') {
       return {
         ok: false,
         statusCode: 500,
-        error: `Fail-closed: Ambiguous production context (BRANCH="${branch}", LN_DEPLOY_ENV="${declaredEnv}"). Production requires BRANCH="main" and LN_DEPLOY_ENV="production".`
+        error: `Fail-closed: Ambiguous production context (BRANCH="${branch}", LN_DEPLOY_ENV="${declaredEnv}"). Production requires main or an authorized manual public build, with production deployment metadata.`
       };
     }
     resolvedEnv = 'production';
