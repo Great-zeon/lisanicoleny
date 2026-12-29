@@ -26,14 +26,7 @@
     orders: [],
     customers: [],
     blogPosts: [],
-    notifications: [],
-    settings: {
-      merchant_email: 'Lisanicolenyllc@gmail.com',
-      merchant_phone: '+1 (888) 275-1633',
-      shipping_rate: null,
-      free_shipping_threshold: null,
-      announcement: ''
-    }
+    notifications: []
   };
 
   // DOM Loaded
@@ -115,6 +108,7 @@
       app.hidden = true;
       authScreen.hidden = false;
       AdminState.currentUser = null;
+      document.getElementById('admin-write-status').textContent = '';
       AdminState.ordersAvailable = false;
       for (const key of ['products', 'orders', 'notifications', 'blogPosts', 'customers', 'variants', 'inventory']) {
         AdminState[key] = [];
@@ -285,6 +279,8 @@
     const identity = AdminState.currentUser;
     const role = identity?.role;
     const canCommerce = role === 'owner' || role === 'manager';
+    const sandboxOrders = window.LN_PUBLIC_CONFIG?.resolvedEnv === 'staging' &&
+      window.LN_PUBLIC_CONFIG?.sandboxCheckoutEnabled === true;
     const canBlog = role === 'owner' || role === 'content_editor';
 
     const status = document.getElementById('admin-data-status');
@@ -295,14 +291,15 @@
     if (supabaseClient) {
       try {
         if (canCommerce) {
-          const [prodRes, ordRes, notifRes] = await Promise.all([
-            supabaseClient.from('products').select('id, name, slug, description, is_featured, price_cents, sale_price_cents, sku, status, categories(slug), product_variants(id, shade_name, color_hex, image_url, inventory(quantity, reserved_quantity))'),
-            supabaseClient.from('orders').select('id, order_number, customer_name, customer_email, customer_phone, total_cents, subtotal_cents, shipping_cents, payment_status, fulfilment_status, tracking_number, created_at, order_items(product_id, product_name_snapshot, shade_name_snapshot, quantity, unit_price_cents), order_addresses(shipping_city, shipping_state, shipping_postal_code)').eq('is_test_order', false).order('created_at', { ascending: false }).limit(100),
-            supabaseClient.from('notifications').select('id, type, title, message, is_read, created_at').order('created_at', { ascending: false }).limit(25)
+          const [prodRes, ordRes, notifRes, customersRes] = await Promise.all([
+            supabaseClient.from('products').select('id, name, slug, description, is_featured, price_cents, sale_price_cents, sku, status, categories(slug), product_variants(id, shade_name, color_hex, sku, price_override_cents, image_url, inventory(quantity, reserved_quantity))'),
+            supabaseClient.from('orders').select('id, order_number, customer_name, customer_email, customer_phone, total_cents, subtotal_cents, shipping_cents, payment_status, fulfilment_status, tracking_number, created_at, order_items(product_id, product_name_snapshot, shade_name_snapshot, quantity, unit_price_cents), order_addresses(shipping_city, shipping_state, shipping_postal_code)').eq('is_test_order', sandboxOrders).order('created_at', { ascending: false }).limit(100),
+            supabaseClient.from('notifications').select('id, type, title, message, is_read, created_at').order('created_at', { ascending: false }).limit(25),
+            supabaseClient.rpc('read_commerce_customers', { p_sandbox: sandboxOrders })
           ]);
 
           if (AdminState.currentUser !== identity) return;
-          failed = [prodRes, ordRes, notifRes].some(result => result.error || !Array.isArray(result.data));
+          failed = [prodRes, ordRes, notifRes, customersRes].some(result => result.error || !Array.isArray(result.data));
           AdminState.ordersAvailable = !ordRes.error && Array.isArray(ordRes.data);
           if (!prodRes.error && Array.isArray(prodRes.data)) {
             AdminState.products = prodRes.data.map(p => {
@@ -312,6 +309,7 @@
                 id: p.id,
                 slug: p.slug,
                 variant_id: v ? v.id : null,
+                variants: p.product_variants || [],
                 name: p.name,
                 description: p.description || '',
                 featured: Boolean(p.is_featured),
@@ -350,7 +348,7 @@
                 subtotal: (o.subtotal_cents || 0) / 100,
                 shipping: (o.shipping_cents || 0) / 100,
                 total: (o.total_cents || 0) / 100,
-                gateway: 'Online Checkout',
+                gateway: sandboxOrders ? 'PayPal Sandbox' : 'Online Checkout',
                 payment_status: o.payment_status,
                 fulfilment_status: o.fulfilment_status,
                 tracking_number: o.tracking_number || '',
@@ -362,6 +360,7 @@
           if (!notifRes.error && Array.isArray(notifRes.data)) {
             AdminState.notifications = notifRes.data;
           }
+          if (!customersRes.error && Array.isArray(customersRes.data)) AdminState.customers = customersRes.data;
         }
 
         if (canBlog) {
@@ -398,17 +397,73 @@
     }
   }
 
-  function saveProducts() {
-    renderOverview();
-    renderProductsTable();
-    renderInventoryTable();
-    renderShadesTable();
+  async function persistCommerce(button, operation, modal) {
+    const status = document.getElementById('admin-write-status');
+    const staff = AdminState.currentUser;
+    if (!staff || button?.disabled) return;
+    if (button) button.disabled = true;
+    status.textContent = 'Saving…';
+    try {
+      await operation();
+      if (AdminState.currentUser !== staff) return;
+      await loadInitialData();
+      if (AdminState.currentUser !== staff) return;
+      status.textContent = 'Saved and confirmed.';
+      modal?.classList.remove('active');
+    } catch {
+      if (AdminState.currentUser === staff) {
+        status.textContent = 'Could not confirm this change. Refresh before retrying, then check the values or ask a store administrator.';
+        renderOrdersTable();
+      }
+    } finally {
+      if (button) button.disabled = false;
+    }
   }
 
-  function saveOrders() {
-    renderOverview();
-    renderOrdersTable();
-    renderCustomersTable();
+  async function saveProductRecord(productId, variantId, product, variant) {
+    const saved = await supabaseClient.rpc('save_commerce_product', {
+      p_product_id: productId, p_variant_id: variantId, p_product: product, p_variant: variant
+    });
+    if (saved.error || !saved.data) throw new Error('Product save failed');
+    const result = await supabaseClient.from('products')
+      .select('id,name,description,is_featured,price_cents,sale_price_cents,sku,status,product_variants(id,shade_name,color_hex,sku,image_url,price_override_cents)')
+      .eq('id', saved.data).single();
+    if (result.error || result.data?.name !== product.name || result.data?.status !== product.status ||
+        !result.data.product_variants?.some(record =>
+          (!variantId || record.id === variantId) && record.shade_name === variant.shade_name &&
+          record.image_url === (variant.image_url || null) && record.color_hex === variant.color_hex &&
+          record.sku === (variant.sku || null) && record.price_override_cents === variant.price_override_cents)) {
+      throw new Error('Product readback did not match');
+    }
+  }
+
+  function inventoryEntries() {
+    return AdminState.products.flatMap(product => product.variants.map(variant => {
+      const stock = Array.isArray(variant.inventory) ? variant.inventory[0] : variant.inventory;
+      return {
+        ...product, variant_id: variant.id, shade: variant.shade_name,
+        color: variant.color_hex, image: variant.image_url || product.image,
+        stock: stock?.quantity ?? 0, reserved: stock?.reserved_quantity ?? 0
+      };
+    }));
+  }
+
+  function setVariantFields(variant) {
+    const set = (id, value) => { document.getElementById(id).value = value ?? ''; };
+    set('edit-prod-shade', variant?.shade_name);
+    set('edit-prod-color', variant?.color_hex || '#d4a373');
+    set('edit-prod-variant-sku', variant?.sku);
+    set('edit-prod-override', variant?.price_override_cents == null ? '' : variant.price_override_cents / 100);
+    set('edit-prod-image', variant?.image_url);
+  }
+
+  function setVariantOptions(product, selectedId) {
+    const select = document.getElementById('edit-prod-variant');
+    select.replaceChildren();
+    for (const variant of product?.variants || []) select.add(new Option(variant.shade_name, variant.id));
+    select.add(new Option('Add new shade', ''));
+    select.value = selectedId || product?.variants[0]?.id || '';
+    setVariantFields(product?.variants.find(variant => variant.id === select.value));
   }
 
   // ========================================================================
@@ -552,29 +607,43 @@
     Delivered: '#537561', Cancelled: '#a36a65', Other: '#777777'
   };
 
-  function renderOverview() {
+  let overviewRequest = 0;
+  async function renderOverview() {
+    const request = ++overviewRequest;
+    const identity = AdminState.currentUser;
     const range = Number(document.getElementById('overview-period').value);
-    const today = reportDay.format(new Date());
+    let report = null;
+    if (supabaseClient && identity) {
+      try {
+        const result = await supabaseClient.rpc('read_commerce_report', { p_days: range });
+        if (!result.error) report = result.data;
+      } catch { /* The covered recent-order feed can still render. */ }
+    }
+    if (request !== overviewRequest || AdminState.currentUser !== identity) return;
+    const today = report?.today || reportDay.format(new Date());
     const start = new Date(`${today}T00:00:00Z`);
     start.setUTCDate(start.getUTCDate() - range + 1);
     const days = Array.from({ length: range }, (_, index) =>
       new Date(start.getTime() + index * 86400000).toISOString().slice(0, 10));
-    const orderFeed = AdminState.orders;
+    const orderFeed = window.LN_PUBLIC_CONFIG?.sandboxCheckoutEnabled ? [] : AdminState.orders;
     const oldest = orderFeed.at(-1)?.date;
-    const available = AdminState.ordersAvailable &&
+    const covered = !window.LN_PUBLIC_CONFIG?.sandboxCheckoutEnabled && AdminState.ordersAvailable &&
       (orderFeed.length < 100 || (oldest && reportDay.format(new Date(oldest)) < days[0]));
-    const orders = available ? orderFeed.filter(order => {
+    const available = Boolean(report || covered);
+    const orders = covered ? orderFeed.filter(order => {
       const day = order.date && reportDay.format(new Date(order.date));
       return day >= days[0] && day <= today;
     }) : [];
     const paid = orders.filter(order => order.payment_status === 'paid');
-    const total = paid.reduce((sum, order) => sum + order.total, 0);
+    const total = report ? report.total_cents / 100 : paid.reduce((sum, order) => sum + order.total, 0);
+    const orderCount = report?.orders ?? orders.length;
+    const paidCount = report?.paid ?? paid.length;
     const customers = new Set(orders.map(order => order.customer_email?.trim().toLowerCase()).filter(Boolean));
     const metrics = {
       'stat-total-revenue': usd.format(total),
-      'stat-total-orders': orders.length,
-      'stat-aov': paid.length ? usd.format(total / paid.length) : '—',
-      'stat-customers': customers.size
+      'stat-total-orders': orderCount,
+      'stat-aov': paidCount ? usd.format(total / paidCount) : '—',
+      'stat-customers': report?.customers ?? customers.size
     };
     for (const [id, value] of Object.entries(metrics)) {
       document.getElementById(id).textContent = available ? value : '—';
@@ -598,12 +667,12 @@
     const empty = (icon, heading, detail) => `<div class="overview-empty"><i class="${icon}" aria-hidden="true"></i>
       <strong>${heading}</strong><p>${detail}</p></div>`;
     const trend = document.getElementById('revenue-chart');
-    if (!paid.length) {
+    if (!paidCount) {
       trend.innerHTML = empty('ri-bar-chart-line', available ? 'No paid orders yet' : 'Trend unavailable',
         available ? 'Paid order activity will appear here.' : unavailable);
     } else {
-      const totals = new Map(days.map(day => [day, 0]));
-      paid.forEach(order => {
+      const totals = new Map(days.map(day => [day, (report?.daily[day] || 0) / 100]));
+      if (!report) paid.forEach(order => {
         const day = reportDay.format(new Date(order.date));
         totals.set(day, totals.get(day) + order.total);
       });
@@ -620,29 +689,32 @@
 
     const status = document.getElementById('status-chart');
     const counts = new Map();
-    orders.forEach(order => {
-      const key = String(order.fulfilment_status || 'other');
+    const statusEntries = report ? Object.entries(report.statuses) : orders.map(order => [order.fulfilment_status, 1]);
+    statusEntries.forEach(([status, count]) => {
+      const key = String(status || 'other');
       const title = key.charAt(0).toUpperCase() + key.slice(1);
       const label = Object.hasOwn(fulfillmentColors, title) ? title : 'Other';
-      counts.set(label, (counts.get(label) || 0) + 1);
+      counts.set(label, (counts.get(label) || 0) + count);
     });
     let offset = 0;
     const segments = [...counts].map(([label, count]) => {
       const start = offset;
-      offset += count / orders.length * 100;
+      offset += count / orderCount * 100;
       return `${fulfillmentColors[label]} ${start}% ${offset}%`;
     });
     status.innerHTML = counts.size ? `<div class="status-body">
       <div class="status-donut" aria-hidden="true" style="background:conic-gradient(${segments.join(',')})">
-        <span><strong>${orders.length}</strong>Orders</span></div>
+        <span><strong>${orderCount}</strong>Orders</span></div>
       <ul class="status-legend">${[...counts].map(([label, count]) =>
         `<li><span class="status-key" style="background:${fulfillmentColors[label]}"></span>
-        <span>${label}</span><strong>${count}</strong><span>${(count / orders.length * 100).toFixed(0)}%</span></li>`).join('')}</ul></div>`
+        <span>${label}</span><strong>${count}</strong><span>${(count / orderCount * 100).toFixed(0)}%</span></li>`).join('')}</ul></div>`
       : empty('ri-pie-chart-line', available ? 'No orders in this period' : 'Status unavailable',
         available ? 'Fulfillment activity will appear here.' : unavailable);
 
-    const ranks = new Map();
-    paid.forEach(order => order.items.forEach(item => {
+    const ranks = new Map((report?.top_products || []).map(product => [product.product_id, {
+      name: product.name, units: product.units, amount: product.cents / 100
+    }]));
+    if (!report) paid.forEach(order => order.items.forEach(item => {
       if (!item.productId) return;
       const rank = ranks.get(item.productId) || { name: item.name, units: 0, amount: 0 };
       rank.units += item.qty;
@@ -715,7 +787,7 @@
             <div style="display: flex; gap: 6px;">
               <button class="btn-outline btn-sm" data-record-action="editProduct" data-record="${escapeHtml(p.id)}" title="Edit" aria-label="Edit"><i class="ri-edit-line"></i></button>
               <button class="btn-outline btn-sm" data-record-action="duplicateProduct" data-record="${escapeHtml(p.id)}" title="Duplicate" aria-label="Duplicate"><i class="ri-file-copy-line"></i></button>
-              <button class="btn-outline btn-sm" style="color: var(--admin-danger);" data-record-action="archiveProduct" data-record="${escapeHtml(p.id)}" title="Archive" aria-label="Archive"><i class="ri-archive-line"></i></button>
+
             </div>
           </td>
         </tr>
@@ -735,6 +807,7 @@
       btn?.addEventListener('click', () => {
         document.getElementById('product-edit-form').reset();
         document.getElementById('edit-prod-id').value = '';
+        setVariantOptions();
         document.getElementById('product-modal-title').textContent = 'Create New Product';
         modal.classList.add('active');
       });
@@ -746,43 +819,30 @@
       });
     });
 
-    document.getElementById('save-product-btn')?.addEventListener('click', function () {
+    document.getElementById('edit-prod-variant').addEventListener('change', event => {
+      const product = AdminState.products.find(item => item.id === document.getElementById('edit-prod-id').value);
+      setVariantFields(product?.variants.find(variant => variant.id === event.target.value));
+    });
+    document.getElementById('save-product-btn')?.addEventListener('click', event => {
       if (!document.getElementById('product-edit-form').reportValidity()) return;
-      const id = document.getElementById('edit-prod-id').value || 'item-' + Date.now();
-      const title = document.getElementById('edit-prod-title').value.trim();
-      const cat = document.getElementById('edit-prod-category').value;
-      const sku = document.getElementById('edit-prod-sku').value.trim() || `LN-${id.toUpperCase()}`;
-      const price = parseFloat(document.getElementById('edit-prod-price').value) || 7.00;
-      const origPrice = parseFloat(document.getElementById('edit-prod-orig-price').value) || 10.00;
-      const image = document.getElementById('edit-prod-image').value.trim() || '../assets/images/lisa/lip1 (1).jpeg';
-      const isPublished = document.getElementById('edit-prod-published').checked;
-
-      const existingIndex = AdminState.products.findIndex(p => p.id === id);
-      const productObj = {
-        id: id,
-        name: title,
-        description: document.getElementById('edit-prod-desc').value.trim(),
-        featured: document.getElementById('edit-prod-featured').checked,
-        category: cat,
-        price: price,
-        orig_price: origPrice,
-        sku: sku,
-        status: isPublished ? 'published' : 'draft',
-        shade: title,
-        color: '#d4a373',
-        image: image,
-        stock: existingIndex > -1 ? AdminState.products[existingIndex].stock : 0,
-        reserved: 0
+      const field = id => document.getElementById(id).value.trim();
+      const cents = value => value === '' ? null : Math.round(Number(value) * 100);
+      const product = {
+        name: field('edit-prod-title'), description: field('edit-prod-desc'),
+        category: field('edit-prod-category'), sku: field('edit-prod-sku'),
+        price_cents: cents(field('edit-prod-orig-price')), sale_price_cents: cents(field('edit-prod-price')),
+        status: document.getElementById('edit-prod-archived').checked ? 'archived' :
+          document.getElementById('edit-prod-published').checked ? 'published' : 'draft',
+        featured: document.getElementById('edit-prod-featured').checked
       };
-
-      if (existingIndex > -1) {
-        AdminState.products[existingIndex] = { ...AdminState.products[existingIndex], ...productObj };
-      } else {
-        AdminState.products.unshift(productObj);
-      }
-
-      saveProducts();
-      modal.classList.remove('active');
+      const variant = {
+        shade_name: field('edit-prod-shade'), color_hex: field('edit-prod-color'),
+        sku: field('edit-prod-variant-sku'), price_override_cents: cents(field('edit-prod-override')),
+        image_url: field('edit-prod-image')
+      };
+      void persistCommerce(event.currentTarget, () => saveProductRecord(
+        field('edit-prod-id') || null, field('edit-prod-variant') || null, product, variant
+      ), modal);
     });
   }
 
@@ -794,7 +854,7 @@
     if (!tbody) return;
 
     let rows = '';
-    AdminState.products.forEach(p => {
+    inventoryEntries().forEach(p => {
       const avail = p.stock - (p.reserved || 0);
       let statusClass = 'published';
       let statusText = 'In Stock';
@@ -822,7 +882,7 @@
           <td>5 units</td>
           <td><span class="status-badge ${statusClass}">${statusText}</span></td>
           <td>
-            <button class="btn-outline btn-sm" data-record-action="openStockAdjust" data-record="${escapeHtml(p.id)}" data-shade="${escapeHtml(p.shade)}" data-stock="${p.stock}">
+            <button class="btn-outline btn-sm" data-record-action="openStockAdjust" data-record="${escapeHtml(p.variant_id)}" data-shade="${escapeHtml(p.shade)}" data-stock="${p.stock}">
               <i class="ri-equalizer-line"></i> Adjust
             </button>
           </td>
@@ -834,17 +894,20 @@
 
   function initInventoryHandlers() {
     const stockModal = document.getElementById('stock-modal');
-    document.getElementById('save-stock-btn')?.addEventListener('click', function () {
-      const prodId = document.getElementById('stock-adjust-variant-id').value;
-      const newQty = parseInt(document.getElementById('stock-adjust-qty').value, 10);
-      const reason = document.getElementById('stock-adjust-reason').value;
-
-      const prod = AdminState.products.find(p => p.id === prodId);
-      if (prod && !isNaN(newQty)) {
-        prod.stock = Math.max(0, newQty);
-        saveProducts();
-        stockModal.classList.remove('active');
-      }
+    document.getElementById('save-stock-btn')?.addEventListener('click', event => {
+      const variantId = document.getElementById('stock-adjust-variant-id').value;
+      const previous = Number(document.getElementById('stock-adjust-expected').value);
+      const quantity = document.getElementById('stock-adjust-qty').valueAsNumber;
+      const reason = document.getElementById('stock-adjust-reason').value.trim();
+      if (!Number.isInteger(quantity) || quantity < 0 || !reason) return;
+      void persistCommerce(event.currentTarget, async () => {
+        const saved = await supabaseClient.rpc('adjust_commerce_inventory', {
+          p_variant_id: variantId, p_expected_quantity: previous, p_quantity: quantity, p_reason: reason
+        });
+        if (saved.error) throw new Error('Stock adjustment failed');
+        const result = await supabaseClient.from('inventory').select('quantity').eq('variant_id', variantId).single();
+        if (result.error || result.data?.quantity !== quantity) throw new Error('Stock readback did not match');
+      }, stockModal);
     });
 
     document.getElementById('export-inventory-csv-btn')?.addEventListener('click', exportInventoryCSV);
@@ -861,7 +924,7 @@
     const statusFilter = document.getElementById('order-status-filter')?.value || 'all';
 
     const filtered = AdminState.orders.filter(o => {
-      const matchSearch = o.order_number.toLowerCase().includes(searchTerm) || o.customer_name.toLowerCase().includes(searchTerm);
+      const matchSearch = o.order_number.toLowerCase().includes(searchTerm) || o.customer_name.toLowerCase().includes(searchTerm) || o.customer_email.toLowerCase().includes(searchTerm);
       const matchStatus = statusFilter === 'all' || o.payment_status === statusFilter || o.fulfilment_status === statusFilter;
       return matchSearch && matchStatus;
     });
@@ -899,6 +962,15 @@
 
   function initOrderHandlers() {
     document.getElementById('order-search-input')?.addEventListener('input', renderOrdersTable);
+    document.getElementById('customers-table-tbody')?.addEventListener('click', event => {
+      const customer = event.target.closest('[data-customer-orders]');
+      if (!customer) return;
+      const input = document.getElementById('order-search-input');
+      input.value = customer.dataset.customerOrders;
+      document.querySelector('.sidebar-nav [data-view="orders"]')?.click();
+      renderOrdersTable();
+      input.focus();
+    });
     document.getElementById('order-status-filter')?.addEventListener('change', renderOrdersTable);
     document.getElementById('export-orders-csv-btn')?.addEventListener('click', exportOrdersCSV);
   }
@@ -930,35 +1002,17 @@
     const tbody = document.getElementById('customers-table-tbody');
     if (!tbody) return;
 
-    // Aggregate unique customers from orders
-    const map = {};
-    AdminState.orders.forEach(o => {
-      const email = o.customer_email.toLowerCase();
-      if (!map[email]) {
-        map[email] = {
-          name: o.customer_name,
-          email: email,
-          phone: o.customer_phone,
-          orders: 0,
-          spent: 0,
-          last_order: o.date
-        };
-      }
-      map[email].orders += 1;
-      map[email].spent += o.total;
-    });
-
     let rows = '';
-    Object.values(map).forEach(c => {
+    AdminState.customers.forEach(c => {
       rows += `
         <tr>
           <td><strong>${escapeHtml(c.name)}</strong></td>
           <td>${escapeHtml(c.email)}</td>
           <td>${escapeHtml(c.phone)}</td>
           <td>${c.orders}</td>
-          <td><strong style="color: var(--admin-gold);">$${c.spent.toFixed(2)}</strong></td>
+          <td><strong style="color: var(--admin-gold);">${usd.format(c.spent_cents / 100)}</strong></td>
           <td>${escapeHtml(c.last_order)}</td>
-          <td><button class="btn-outline btn-sm">Order History</button></td>
+          <td><button type="button" class="btn-outline btn-sm" data-customer-orders="${escapeHtml(c.email)}">Order History</button></td>
         </tr>
       `;
     });
@@ -998,15 +1052,15 @@
       renderNotificationsModal();
       document.getElementById('notifications-modal')?.classList.add('active');
     });
-    document.getElementById('mark-all-alerts-read-btn')?.addEventListener('click', async () => {
-      if (supabaseClient && AdminState.notifications.length) {
-        const unreadIds = AdminState.notifications.filter(n => !n.is_read).map(n => n.id);
-        if (unreadIds.length) {
-          await supabaseClient.from('notifications').update({ is_read: true }).in('id', unreadIds);
-        }
-      }
-      AdminState.notifications.forEach(n => { n.is_read = true; });
-      renderNotificationsIndicator();
+    document.getElementById('mark-all-alerts-read-btn')?.addEventListener('click', async event => {
+      if (!supabaseClient) return;
+      const unreadIds = AdminState.notifications.filter(n => !n.is_read).map(n => n.id);
+      if (!unreadIds.length) return;
+      await persistCommerce(event.currentTarget, async () => {
+        const { data, error } = await supabaseClient.from('notifications').update({ is_read: true })
+          .in('id', unreadIds).select('id');
+        if (error || data?.length !== unreadIds.length) throw new Error('Notifications could not be updated.');
+      });
       renderNotificationsModal();
     });
   }
@@ -1041,7 +1095,7 @@
       modal?.classList.add('active');
     });
 
-    document.getElementById('save-blog-btn')?.addEventListener('click', async () => {
+    document.getElementById('save-blog-btn')?.addEventListener('click', async event => {
       const id = document.getElementById('edit-blog-id').value;
       const title = document.getElementById('edit-blog-title').value.trim();
       const rawSlug = document.getElementById('edit-blog-slug').value.trim();
@@ -1055,39 +1109,20 @@
       const slug = rawSlug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       const record = { title, slug, excerpt, content, status, author_name: 'Lisa Nicole' };
 
-      if (supabaseClient) {
-        if (id) {
-          const { error } = await supabaseClient.from('blog_posts').update(record).eq('id', id);
-          if (error) { alert(error.message); return; }
-        } else {
-          const { error } = await supabaseClient.from('blog_posts').insert(record);
-          if (error) { alert(error.message); return; }
-        }
-        await loadInitialData();
-      } else {
-        if (id) {
-          const idx = AdminState.blogPosts.findIndex(b => b.id === id);
-          if (idx > -1) AdminState.blogPosts[idx] = { ...AdminState.blogPosts[idx], ...record };
-        } else {
-          AdminState.blogPosts.unshift({ id: 'draft-' + Date.now(), ...record, created_at: new Date().toISOString() });
-        }
-        renderBlogTable();
-      }
-      modal?.classList.remove('active');
+      await persistCommerce(event.currentTarget, async () => {
+        if (!supabaseClient) throw new Error('Article storage is unavailable.');
+        const query = supabaseClient.from('blog_posts');
+        const result = await (id ? query.update(record).eq('id', id) : query.insert(record)).select('id').single();
+        if (result.error || !result.data) throw new Error('The article could not be saved.');
+      }, modal);
     });
   }
 
   function initSettingsHandler() {
-    document.getElementById('store-settings-form')?.addEventListener('submit', function (e) {
-      e.preventDefault();
-      AdminState.settings.merchant_email = document.getElementById('set-merchant-email').value.trim();
-      AdminState.settings.merchant_phone = document.getElementById('set-merchant-phone').value.trim();
-      AdminState.settings.shipping_rate = parseFloat(document.getElementById('set-shipping-rate').value) || null;
-      AdminState.settings.free_shipping_threshold = parseFloat(document.getElementById('set-free-shipping').value) || null;
-      AdminState.settings.announcement = document.getElementById('set-announcement').value.trim();
-
-      alert('Draft updated for this session. Store configuration is pending.');
-    });
+    const form = document.getElementById('store-settings-form');
+    if (!form) return;
+    form.querySelectorAll('input, textarea, button, select').forEach(control => { control.disabled = true; });
+    form.addEventListener('submit', event => event.preventDefault());
   }
 
   // ========================================================================
@@ -1124,7 +1159,7 @@
     const actions = {
       editProduct: button => AdminActions.editProduct(button.dataset.record),
       duplicateProduct: button => AdminActions.duplicateProduct(button.dataset.record),
-      archiveProduct: button => AdminActions.archiveProduct(button.dataset.record),
+
       openStockAdjust: button => AdminActions.openStockAdjust(
         button.dataset.record, button.dataset.shade, Number(button.dataset.stock)
       ),
@@ -1140,8 +1175,21 @@
     workspace.addEventListener('change', event => {
       const input = event.target;
       if (!AdminState.currentUser) return;
-      if (input.dataset.fulfillmentRef) AdminActions.updateFulfillment(input.dataset.fulfillmentRef, input.value);
-      if (input.dataset.trackingRef) AdminActions.updateTracking(input.dataset.trackingRef, input.value);
+      const reference = input.dataset.fulfillmentRef || input.dataset.trackingRef;
+      const order = AdminState.orders.find(item => item.order_number === reference);
+      if (!order) return;
+      const status = input.dataset.fulfillmentRef ? input.value : order.fulfilment_status;
+      const tracking = input.dataset.trackingRef ? input.value.trim() : order.tracking_number;
+      void persistCommerce(input, async () => {
+        const saved = await supabaseClient.rpc('update_commerce_fulfillment', {
+          p_order_id: order.id, p_expected_status: order.fulfilment_status,
+          p_expected_tracking: order.tracking_number || null, p_new_status: status, p_tracking: tracking || null
+        });
+        if (saved.error) throw new Error('Fulfillment save failed');
+        const result = await supabaseClient.from('orders').select('fulfilment_status,tracking_number').eq('id', order.id).single();
+        if (result.error || result.data?.fulfilment_status !== status ||
+            (result.data.tracking_number || '') !== tracking) throw new Error('Order readback did not match');
+      });
     });
   }
 
@@ -1158,52 +1206,31 @@
       document.getElementById('edit-prod-sku').value = p.sku;
       document.getElementById('edit-prod-price').value = p.price;
       document.getElementById('edit-prod-orig-price').value = p.orig_price;
-      document.getElementById('edit-prod-image').value = p.image;
+      setVariantOptions(p);
       document.getElementById('edit-prod-published').checked = p.status === 'published';
+      document.getElementById('edit-prod-archived').checked = p.status === 'archived';
       document.getElementById('product-modal-title').textContent = 'Edit Product';
       document.getElementById('product-modal').classList.add('active');
     },
     duplicateProduct: function (id) {
-      const p = AdminState.products.find(x => x.id === id);
-      if (!p) return;
-      const copy = {
-        ...p,
-        id: 'item-' + Date.now(),
-        name: p.name + ' (Copy)',
-        sku: p.sku + '-COPY'
-      };
-      AdminState.products.unshift(copy);
-      saveProducts();
-    },
-    archiveProduct: function (id) {
-      const p = AdminState.products.find(x => x.id === id);
-      if (!p) return;
-      if (confirm(`Archive "${p.name}" in this session?`)) {
-        p.status = 'archived';
-        saveProducts();
-      }
+      this.editProduct(id);
+      document.getElementById('edit-prod-id').value = '';
+      document.getElementById('edit-prod-title').value += ' (Copy)';
+      document.getElementById('edit-prod-sku').value = '';
+      document.getElementById('edit-prod-variant-sku').value = '';
+      document.getElementById('edit-prod-variant').replaceChildren(new Option('New shade', ''));
+      document.getElementById('edit-prod-published').checked = false;
+      document.getElementById('edit-prod-archived').checked = false;
+      document.getElementById('product-modal-title').textContent = 'Duplicate Product';
     },
     openStockAdjust: function (id, shade, currentStock) {
       document.getElementById('stock-adjust-variant-id').value = id;
+      document.getElementById('stock-adjust-expected').value = currentStock;
       document.getElementById('stock-modal-item-name').textContent = shade;
       document.getElementById('stock-adjust-qty').value = currentStock;
       document.getElementById('stock-modal').classList.add('active');
     },
-    updateFulfillment: function (orderNumber, newStatus) {
-      const o = AdminState.orders.find(x => x.order_number === orderNumber);
-      if (o) {
-        o.fulfilment_status = newStatus;
-        saveOrders();
-      }
-    },
-    updateTracking: function (orderNumber, tracking) {
-      const o = AdminState.orders.find(x => x.order_number === orderNumber);
-      if (o) {
-        o.tracking_number = tracking.trim();
-        saveOrders();
-      }
-    },
-    openOrderDetails: function (orderNumber) {
+    openOrderDetails: async function (orderNumber) {
       const order = AdminState.orders.find(record => record.order_number === orderNumber);
       if (!order) return;
       const modal = document.getElementById('order-details-modal');
@@ -1214,12 +1241,36 @@
           <div><dt>Payment</dt><dd>${escapeHtml(order.payment_status)}</dd></div>
           <div><dt>Fulfillment</dt><dd>${escapeHtml(order.fulfilment_status)}</dd></div>
           <div><dt>Total</dt><dd>${usd.format(order.total)}</dd></div>
+          <div><dt>Tracking</dt><dd>${escapeHtml(order.tracking_number || 'Pending')}</dd></div>
         </dl>
         <ul class="rank-list">${order.items.map(item => `<li><div><strong>${escapeHtml(item.name)}</strong>
           <small>${item.qty} × ${usd.format(item.price)}</small></div></li>`).join('')}</ul>
+        <details class="order-history"><summary>Order history</summary>
+          <div role="status">Loading order history…</div></details>
         <button type="button" class="btn-outline btn-sm order-print">Print packing slip</button>`;
       modal.querySelector('.order-print').onclick = () => this.printInvoice(orderNumber);
       modal.classList.add('active');
+      const history = modal.querySelector('.order-history div');
+      try {
+        const result = await supabaseClient.from('order_status_history')
+          .select('new_payment_status,new_fulfilment_status,notes,created_at')
+          .eq('order_id', order.id).order('created_at', { ascending: false }).limit(50);
+        if (result.error || !Array.isArray(result.data)) throw new Error('History unavailable');
+        history.replaceChildren();
+        if (!result.data.length) history.textContent = 'No recorded changes.';
+        else {
+          const list = document.createElement('ul');
+          for (const entry of result.data) {
+            const row = document.createElement('li');
+            const changes = [entry.new_payment_status, entry.new_fulfilment_status, entry.notes].filter(Boolean);
+            row.textContent = [new Date(entry.created_at).toLocaleString(), ...changes].join(' · ');
+            list.append(row);
+          }
+          history.append(list);
+        }
+      } catch {
+        history.textContent = 'Order history is currently unavailable.';
+      }
     },
     editBlogPost: function (id) {
       const b = AdminState.blogPosts.find(x => String(x.id) === String(id));

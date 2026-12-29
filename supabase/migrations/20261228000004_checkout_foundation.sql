@@ -7,6 +7,8 @@ CREATE TABLE public.checkout_quotes (
   id uuid PRIMARY KEY,
   order_id uuid NOT NULL UNIQUE REFERENCES public.orders(id) ON DELETE CASCADE,
   request_snapshot jsonb NOT NULL,
+  session_hash text NOT NULL CHECK (session_hash ~ '^[0-9a-f]{64}$'),
+  capture_request_id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
   tax_cents integer NOT NULL CHECK (tax_cents >= 0),
   currency text NOT NULL CHECK (currency = 'USD'),
   expires_at timestamptz NOT NULL,
@@ -17,7 +19,7 @@ ALTER TABLE public.checkout_quotes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.checkout_quotes FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.checkout_quotes TO service_role;
 
-CREATE FUNCTION public.create_sandbox_checkout_quote(p_key uuid, p_items jsonb, p_buyer jsonb)
+CREATE FUNCTION public.create_sandbox_checkout_quote(p_key uuid, p_items jsonb, p_buyer jsonb, p_session_hash text)
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
@@ -34,7 +36,7 @@ DECLARE
   v_shipping integer;
   v_expiry timestamptz := now() + interval '15 minutes';
 BEGIN
-  IF p_key IS NULL OR jsonb_typeof(p_items) IS DISTINCT FROM 'array'
+  IF p_key IS NULL OR coalesce(p_session_hash,'') !~ '^[0-9a-f]{64}$' OR jsonb_typeof(p_items) IS DISTINCT FROM 'array'
      OR jsonb_typeof(p_buyer) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'Invalid checkout request' USING ERRCODE = '22023';
   END IF;
@@ -65,7 +67,7 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended(p_key::text, 0));
   SELECT * INTO v_previous FROM public.checkout_quotes WHERE id = p_key;
   IF FOUND THEN
-    IF v_previous.request_snapshot IS DISTINCT FROM jsonb_build_object('items',v_requested,'buyer',p_buyer)
+    IF v_previous.session_hash IS DISTINCT FROM p_session_hash OR v_previous.request_snapshot IS DISTINCT FROM jsonb_build_object('items',v_requested,'buyer',p_buyer)
        OR v_previous.expires_at <= now() THEN
       RAISE EXCEPTION 'Checkout key conflict or expired quote' USING ERRCODE = '23505';
     END IF;
@@ -110,14 +112,14 @@ BEGIN
     VALUES (v_order.id,(v_item->>'product_id')::uuid,v_variant,v_item->>'name',v_item->>'shade',
       (v_item->>'price')::integer,v_quantity,(v_item->>'price')::integer * v_quantity,v_item->>'image');
   END LOOP;
-  INSERT INTO public.checkout_quotes(id,order_id,request_snapshot,tax_cents,currency,expires_at)
-  VALUES (p_key,v_order.id,jsonb_build_object('items',v_requested,'buyer',p_buyer),0,'USD',v_expiry);
+  INSERT INTO public.checkout_quotes(id,order_id,request_snapshot,session_hash,tax_cents,currency,expires_at)
+  VALUES (p_key,v_order.id,jsonb_build_object('items',v_requested,'buyer',p_buyer),p_session_hash,0,'USD',v_expiry);
   RETURN jsonb_build_object('checkout_id',p_key,'order_id',v_order.id,'order_number',v_order.order_number,
     'total_cents',v_order.total_cents,'currency','USD','expires_at',v_expiry,'provider_order_id',null);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.create_sandbox_checkout_quote(uuid,jsonb,jsonb) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.create_sandbox_checkout_quote(uuid,jsonb,jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.create_sandbox_checkout_quote(uuid,jsonb,jsonb,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_sandbox_checkout_quote(uuid,jsonb,jsonb,text) TO service_role;
 
 
 CREATE FUNCTION public.bind_sandbox_paypal_order(p_checkout_id uuid, p_provider_order_id text)

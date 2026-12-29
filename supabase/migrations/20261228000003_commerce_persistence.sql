@@ -124,7 +124,7 @@ BEGIN
   IF v_order.fulfilment_status IS DISTINCT FROM p_expected_status OR v_order.tracking_number IS DISTINCT FROM nullif(btrim(p_expected_tracking), '') THEN
     RAISE EXCEPTION 'Order status changed' USING ERRCODE = '40001';
   END IF;
-  IF v_order.payment_status <> 'paid' OR length(v_tracking) > 120 OR p_new_status IS NULL OR
+  IF v_order.payment_status <> 'paid' OR strpos(coalesce(v_order.internal_notes,''),'[STOCK REVIEW]') > 0 OR length(v_tracking) > 120 OR p_new_status IS NULL OR
      NOT (p_new_status = v_order.fulfilment_status OR
        (v_order.fulfilment_status, p_new_status) IN (('unfulfilled','processing'),('processing','shipped'),('shipped','delivered')))
      OR v_order.fulfilment_status = 'cancelled' THEN

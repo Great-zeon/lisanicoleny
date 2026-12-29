@@ -107,3 +107,23 @@ Currently (`create-stripe-checkout.js`, `paypal-create-order.js`, `paypal-captur
 5. Create Stripe Checkout Session or PayPal Order and persist `provider_session_id` / PayPal `orderID` + `payments` (`requires_payment`) row linked to `order_id`.
 6. Execute `finalize_inventory_deduction(order_id)` inside verified `stripe-webhook.js` and PayPal `paypal-webhook.js` / capture handlers, preserving `payment_status = 'paid'` + flagging `unfulfilled` & `[STOCK CONFLICT]` alerts if late payment arrives after 15-minute reservation expiry, and scheduling `release_expired_reservations()` cleanup.
 7. Queue transactional confirmation & merchant alert emails into `public.email_outbox` cleanly on authoritative payment completion.
+
+### Stage 2 reservation cleanup
+
+On the verified staging project `vvzexdqycxtkjxxorktr`, enable Supabase Cron and run the following in its SQL editor after the Stage 2 migrations have been applied. Five-minute UTC intervals reclaim the 15-minute holds in batches of up to 100. The function runs inside Postgres, and execution is restricted to the database operator and service role. See [Supabase Cron](https://supabase.com/docs/guides/cron).
+
+```sql
+SELECT cron.schedule(
+  'lisa-staging-reservation-expiry',
+  '*/5 * * * *',
+  $$SELECT public.release_expired_reservations()$$
+);
+
+SELECT run.status, run.start_time, run.end_time
+FROM cron.job_run_details run
+JOIN cron.job job USING (jobid)
+WHERE job.jobname = 'lisa-staging-reservation-expiry'
+ORDER BY run.start_time DESC LIMIT 10;
+```
+
+Verify a successful run against an expired test reservation, then verify a subsequent run produces no duplicate release movement. To stop the staging schedule, run `SELECT cron.unschedule('lisa-staging-reservation-expiry');`.

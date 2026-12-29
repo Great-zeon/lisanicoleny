@@ -92,6 +92,7 @@ exports.handler = async function (event, context) {
       .from('email_outbox')
       .select('*')
       .eq('delivery_status', 'pending')
+      .not('recipient_email', 'like', '%@example.invalid')
       .lt('retry_count', 5)
       .limit(10);
 

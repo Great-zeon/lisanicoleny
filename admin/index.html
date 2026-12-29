@@ -143,6 +143,7 @@
       <div class="admin-content">
         <div class="workspace-state">
           <p id="admin-data-status" role="status"></p>
+          <p id="admin-write-status" role="status"></p>
           <button type="button" id="admin-data-retry" class="btn-outline btn-sm" hidden>Retry</button>
         </div>
 
@@ -233,7 +234,6 @@
              VIEW 2: PRODUCTS MANAGEMENT
              ========================================== -->
         <section id="view-products" class="admin-view-pane" style="display: none;">
-          <p class="draft-notice">Edits in this view are temporary and apply only to this session.</p>
           <div class="admin-card">
             <div class="card-header-flex">
               <div>
@@ -282,7 +282,6 @@
              VIEW 3: INVENTORY & STOCK LEDGER
              ========================================== -->
         <section id="view-inventory" class="admin-view-pane" style="display: none;">
-          <p class="draft-notice">Edits in this view are temporary and apply only to this session.</p>
           <div class="admin-card">
             <div class="card-header-flex">
               <div>
@@ -320,7 +319,6 @@
              VIEW 4: ORDERS & FULFILLMENT
              ========================================== -->
         <section id="view-orders" class="admin-view-pane" style="display: none;">
-          <p class="draft-notice">Edits in this view are temporary and apply only to this session.</p>
           <div class="admin-card">
             <div class="card-header-flex">
               <div>
@@ -329,7 +327,7 @@
               </div>
               <div class="admin-toolbar-group">
                 <label for="order-search-input" class="form-label" style="position:absolute;left:-9999px;">Search orders</label>
-                <input type="text" id="order-search-input" aria-label="Search orders" class="form-control" placeholder="Search order # or name…" style="width: 220px; padding: 6px 12px;">
+                <input type="text" id="order-search-input" aria-label="Search orders" class="form-control" placeholder="Search order #, name or email…" style="width: 220px; padding: 6px 12px;">
                 <label for="order-status-filter" class="form-label" style="position:absolute;left:-9999px;">Filter order status</label>
                 <select id="order-status-filter" class="form-control" style="width: 150px; padding: 6px 12px;">
                   <option value="all">All Statuses</option>
@@ -370,7 +368,6 @@
              VIEW 5: SHADES & SWATCHES
              ========================================== -->
         <section id="view-shades" class="admin-view-pane" style="display: none;">
-          <p class="draft-notice">Edits in this view are temporary and apply only to this session.</p>
           <div class="admin-card">
             <div class="card-header-flex">
               <div>
@@ -506,7 +503,7 @@
                 <input type="text" id="set-announcement" class="form-control">
               </div>
 
-              <button type="submit" class="btn-gold"><i class="ri-save-line" aria-hidden="true"></i> Keep Draft for This Session</button>
+              <button type="submit" class="btn-gold"><i class="ri-save-line" aria-hidden="true"></i> Save Settings</button>
             </form>
           </div>
         </section>
@@ -553,14 +550,21 @@
           <div class="admin-form-row">
             <div class="form-group">
               <label class="form-label" for="edit-prod-price">Sale Price ($)</label>
-              <input type="number" id="edit-prod-price" class="form-control" step="0.50" required>
+              <input type="number" id="edit-prod-price" class="form-control" step="0.01" min="0">
             </div>
             <div class="form-group">
               <label class="form-label" for="edit-prod-orig-price">Regular Price ($)</label>
-              <input type="number" id="edit-prod-orig-price" class="form-control" step="0.50">
+              <input type="number" id="edit-prod-orig-price" class="form-control" min="0" step="0.01" required>
             </div>
           </div>
 
+          <div class="form-group"><label class="form-label" for="edit-prod-variant">Variant</label><select id="edit-prod-variant" class="form-control"></select></div>
+          <div class="admin-form-row">
+            <div><label class="form-label" for="edit-prod-shade">Shade name</label><input id="edit-prod-shade" class="form-control" maxlength="80" required></div>
+            <div><label class="form-label" for="edit-prod-color">Shade color</label><input id="edit-prod-color" class="form-control" type="color" value="#d4a373"></div>
+            <div><label class="form-label" for="edit-prod-variant-sku">Variant SKU</label><input id="edit-prod-variant-sku" class="form-control"></div>
+            <div><label class="form-label" for="edit-prod-override">Variant price override</label><input id="edit-prod-override" class="form-control" type="number" min="0" step="0.01"></div>
+          </div>
           <div class="form-group">
             <label class="form-label" for="edit-prod-image">Product Photograph URL or Path</label>
             <input type="text" id="edit-prod-image" class="form-control">
@@ -576,14 +580,15 @@
               <input type="checkbox" id="edit-prod-featured"> Featured Product
             </label>
             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-              <input type="checkbox" id="edit-prod-published"> Mark published in this draft
+              <input type="checkbox" id="edit-prod-published"> Published catalog status
             </label>
+            <label><input type="checkbox" id="edit-prod-archived"> Archive product</label>
           </div>
         </form>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-outline close-modal-btn">Cancel</button>
-        <button type="button" id="save-product-btn" class="btn-gold"><i class="ri-check-line" aria-hidden="true"></i> Keep Product Draft</button>
+        <button type="button" id="save-product-btn" class="btn-gold"><i class="ri-check-line" aria-hidden="true"></i> Save Product</button>
       </div>
     </div>
   </div>
@@ -600,6 +605,7 @@
       <div class="modal-body">
         <p id="stock-modal-item-name" style="font-weight: 700; color: var(--admin-gold); margin-bottom: 14px;">Product Shade</p>
         <input type="hidden" id="stock-adjust-variant-id">
+        <input type="hidden" id="stock-adjust-expected">
 
         <div class="form-group">
           <label class="form-label" for="stock-adjust-qty">Physical Stock Quantity</label>

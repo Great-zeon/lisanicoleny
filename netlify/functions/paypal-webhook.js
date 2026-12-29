@@ -13,6 +13,7 @@
 
 const { createClient } = require('@supabase/supabase-js');
 const { validateRuntimeEnvironment } = require('./_shared/context-guard');
+const { sandboxQuote } = require('./_shared/checkout-availability');
 
 function getHeader(headers, name) {
   if (!headers) return '';
@@ -150,7 +151,8 @@ exports.handler = async function (event, context) {
     };
   }
 
-  if (!body.id || !body.event_type) {
+  if (typeof body.id !== 'string' || !/^[A-Za-z0-9-]{1,128}$/.test(body.id) ||
+      typeof body.event_type !== 'string' || !/^[A-Z0-9_.]{1,80}$/.test(body.event_type)) {
     return {
       statusCode: 400,
       headers: { 'Content-Type': 'application/json' },
@@ -213,8 +215,8 @@ exports.handler = async function (event, context) {
     }
 
     const verifyData = await verifyRes.json();
+    if (!verifyRes.ok) throw new Error('PayPal webhook verifier unavailable');
     if (verifyData.verification_status !== 'SUCCESS') {
-      console.error('PayPal Webhook verification failed:', verifyData);
       return {
         statusCode: 400,
         headers: { 'Content-Type': 'application/json' },
@@ -226,40 +228,48 @@ exports.handler = async function (event, context) {
     const eventType = body.event_type;
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-    const { data: existing } = await supabase
-      .from('payment_events')
-      .select('id')
-      .eq('provider', 'paypal')
-      .eq('event_id', eventId)
-      .single();
-
-    if (existing) {
-      return {
-        statusCode: 200,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ received: true, duplicate: true })
-      };
+    const providerOrder = body.resource?.supplementary_data?.related_ids?.order_id;
+    const reconcileSandbox = guard.verifiedStagingProject && sandboxQuote(guard, 0);
+    if (reconcileSandbox && eventType === 'PAYMENT.CAPTURE.COMPLETED') {
+      const captureId = body.resource?.id;
+      if (typeof captureId !== 'string' || !/^[A-Z0-9]{1,64}$/.test(captureId) ||
+          typeof providerOrder !== 'string' || !/^[A-Z0-9]{1,64}$/.test(providerOrder)) {
+        throw new Error('Missing capture references');
+      }
+      const { readProviderOrder, reconcileCapture } = require('./_shared/sandbox-paypal');
+      const provider = await readProviderOrder(token, providerOrder);
+      await reconcileCapture(supabase, provider, eventId, captureId);
+    } else if (reconcileSandbox) {
+      const captureRef = body.resource?.supplementary_data?.related_ids?.capture_id ||
+        (eventType.startsWith('PAYMENT.CAPTURE.') && eventType !== 'PAYMENT.CAPTURE.REFUNDED' ? body.resource?.id : null);
+      const safeId = id => typeof id === 'string' && /^[A-Z0-9]{1,64}$/.test(id) ? id : null;
+      const { error } = await supabase.rpc('observe_sandbox_paypal_event', {
+        p_event: eventId, p_type: eventType, p_provider_order: safeId(providerOrder), p_capture: safeId(captureRef)
+      });
+      if (error) throw new Error('PayPal event storage failed');
+    } else {
+      const { error } = await supabase.from('payment_events').upsert({
+        provider: 'paypal',
+        event_id: eventId,
+        event_type: eventType,
+        payload: typeof providerOrder === 'string' && /^[A-Z0-9]{1,64}$/.test(providerOrder)
+          ? { provider_order_id: providerOrder } : {},
+        processed_status: 'observed'
+      }, { onConflict: 'provider,event_id', ignoreDuplicates: true });
+      if (error) throw new Error('PayPal event storage failed');
     }
-
-    await supabase.from('payment_events').insert({
-      provider: 'paypal',
-      event_id: eventId,
-      event_type: eventType,
-      payload: body,
-      processed_status: 'processed'
-    });
 
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'success', resolvedEnv: guard.resolvedEnv })
+      body: JSON.stringify({ received: true })
     };
   } catch (err) {
-    console.error('PayPal Webhook Handler Error:', err);
+    console.error('PayPal webhook processing requires retry');
     return {
       statusCode: 500,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: err.message || 'Internal error handling PayPal webhook.' })
+      body: JSON.stringify({ error: 'PayPal webhook processing requires retry.' })
     };
   }
 };

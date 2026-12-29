@@ -14,6 +14,7 @@ BEGIN
     FROM public.inventory_reservations
     WHERE status = 'active' AND expires_at <= now()
     ORDER BY variant_id, id
+    LIMIT 100
   LOOP
     -- Inventory writers serialize on the variant before changing its hold.
     PERFORM 1 FROM public.inventory WHERE variant_id = v_reservation.variant_id FOR UPDATE;

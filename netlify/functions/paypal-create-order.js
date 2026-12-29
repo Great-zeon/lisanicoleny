@@ -2,7 +2,6 @@ const { createClient } = require('@supabase/supabase-js');
 const { validateRuntimeEnvironment } = require('./_shared/context-guard');
 const { checkoutUnavailable, sandboxQuote } = require('./_shared/checkout-availability');
 
-const sandboxHost = 'https://api-m.sandbox.paypal.com';
 
 function json(statusCode, data) {
   return {
@@ -16,7 +15,7 @@ exports.handler = async function (event) {
   if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed.' });
   const guard = validateRuntimeEnvironment({ requirePayPal: true, requireSupabase: true });
   if (!guard.ok) return checkoutUnavailable(guard.statusCode);
-  if (!sandboxQuote(guard, 0)) return checkoutUnavailable();
+  if ((!guard.verifiedStagingProject || !sandboxQuote(guard, 0))) return checkoutUnavailable();
 
   let input;
   try {
@@ -30,6 +29,9 @@ exports.handler = async function (event) {
       !input.buyer || typeof input.buyer !== 'object') {
     return json(400, { error: 'Invalid checkout request.' });
   }
+  const { sandboxHost, sessionHash, getSandboxToken, readProviderOrder, matchesQuote } = require('./_shared/sandbox-paypal');
+  const hash = sessionHash(input.sessionSecret);
+  if (!hash) return json(400, { error: 'Invalid checkout session.' });
   const checkoutId = input.checkoutId.toLowerCase();
   const { name, email, address, city, state, postal_code } = input.buyer;
   const buyer = { name, email, address, city, state, postal_code };
@@ -40,7 +42,7 @@ exports.handler = async function (event) {
   try {
     const database = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
     const { data: quote, error } = await database.rpc('create_sandbox_checkout_quote', {
-      p_key: checkoutId, p_items: input.items, p_buyer: buyer
+      p_key: checkoutId, p_items: input.items, p_buyer: buyer, p_session_hash: hash
     });
     if (error || !quote) {
       if (['22023', 'P0002', '23514', '23505'].includes(error?.code)) {
@@ -53,34 +55,40 @@ exports.handler = async function (event) {
       return checkoutUnavailable();
     }
 
-    const basic = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
-    const token = await fetch(sandboxHost + '/v1/oauth2/token', {
-      method: 'POST', headers: { Authorization: 'Basic ' + basic, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'grant_type=client_credentials'
-    });
-    if (!token.ok) return checkoutUnavailable();
-    const { access_token: accessToken } = await token.json();
-    if (!accessToken) return checkoutUnavailable();
+    const accessToken = await getSandboxToken();
 
     const response = await fetch(sandboxHost + '/v2/checkout/orders', {
       method: 'POST',
+      redirect: 'error',
       headers: {
         Authorization: 'Bearer ' + accessToken,
         'Content-Type': 'application/json',
-        'PayPal-Request-Id': checkoutId
+        'PayPal-Request-Id': checkoutId,
+        Prefer: 'return=representation'
       },
       body: JSON.stringify({
         intent: 'CAPTURE',
         purchase_units: [{
           custom_id: quote.order_id,
           reference_id: checkoutId,
-          amount: { currency_code: quote.currency, value: (quote.total_cents / 100).toFixed(2) }
-        }]
+          amount: { currency_code: quote.currency, value: (quote.total_cents / 100).toFixed(2) },
+          shipping: {
+            name: { full_name: buyer.name },
+            address: {
+              address_line_1: buyer.address, admin_area_2: buyer.city,
+              admin_area_1: buyer.state, postal_code: buyer.postal_code, country_code: 'US'
+            }
+          }
+        }],
+        payment_source: { paypal: { experience_context: { shipping_preference: 'SET_PROVIDED_ADDRESS' } } }
       })
     });
     if (!response.ok) return checkoutUnavailable();
     const order = await response.json();
     if (typeof order.id !== 'string' || !/^[A-Z0-9]{1,64}$/.test(order.id)) return checkoutUnavailable();
+
+    const provider = order.purchase_units?.length === 1 ? order : await readProviderOrder(accessToken, order.id);
+    if (!matchesQuote(provider, quote)) return checkoutUnavailable();
 
     const binding = await database.rpc('bind_sandbox_paypal_order', {
       p_checkout_id: checkoutId, p_provider_order_id: order.id

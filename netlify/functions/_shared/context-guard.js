@@ -280,6 +280,7 @@ function validateRuntimeEnvironment(opts = {}) {
   }
 
   // Enforce Supabase database project boundary BEFORE database connection
+  let verifiedStagingProject = false;
   if (opts.requireSupabase) {
     const supabaseUrl = env.SUPABASE_URL || '';
     const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -312,6 +313,8 @@ function validateRuntimeEnvironment(opts = {}) {
         error: `Configuration Mismatch: Production environment attempted to connect to staging Supabase project (${stagingRef}).`
       };
     }
+
+    verifiedStagingProject = resolvedEnv === 'staging' && Boolean(stagingRef) && projectRef.toLowerCase() === stagingRef;
 
     if (expectedRef && projectRef.toLowerCase() !== expectedRef) {
       return {
@@ -346,6 +349,7 @@ function validateRuntimeEnvironment(opts = {}) {
     resolvedEnv,
     isProduction,
     isSandbox: !isProduction,
+    verifiedStagingProject,
     deployUrl
   };
 }

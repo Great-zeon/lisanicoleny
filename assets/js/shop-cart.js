@@ -23,6 +23,8 @@
     initSwatchSelectors();
     initCategoryFilters();
     updateCartUI();
+    if (getPublicConfig().catalogEnabled) void loadPublishedCatalog();
+    if (getPublicConfig().sandboxCheckoutEnabled) initSandboxCheckout();
   });
 
   // ==========================================
@@ -120,7 +122,7 @@
       
       // Auto-sanitize cart items to guarantee exact shade image mapping
       cart.forEach(item => {
-        item.image = getShadeImage(item.shadeName, item.image);
+        if (!item.variantId) item.image = getShadeImage(item.shadeName, item.image);
       });
     } catch (e) {
       console.error('Failed to load cart from storage', e);
@@ -199,10 +201,11 @@
       const shadeName = addBtn.dataset.itemShade || 'Default';
       const shadeColor = addBtn.dataset.itemShadeColor || '#d4a373';
       
-      const img = getShadeImage(shadeName, addBtn.dataset.itemImg);
+      const img = addBtn.dataset.variantId ? addBtn.dataset.itemImg : getShadeImage(shadeName, addBtn.dataset.itemImg);
 
       addToCart({
         id: id,
+        variantId: addBtn.dataset.variantId || null,
         name: name,
         price: price,
         origPrice: origPrice,
@@ -235,7 +238,8 @@
   function addToCart(item) {
     // Unique key combines item ID and selected shade name
     const itemKey = `${item.id}_${item.shadeName}`;
-    const existingIndex = cart.findIndex(i => `${i.id}_${i.shadeName}` === itemKey);
+    const existingIndex = cart.findIndex(i => item.variantId
+      ? i.variantId === item.variantId : `${i.id}_${i.shadeName}` === itemKey);
 
     if (existingIndex > -1) {
       cart[existingIndex].quantity += 1;
@@ -287,6 +291,106 @@
     }
   }
 
+  function catalogImage(value) {
+    if (!value) return '';
+    try {
+      const parsed = new URL(value, location.href);
+      if (parsed.origin === location.origin && parsed.pathname.startsWith('/assets/')) return parsed.href;
+      if (parsed.protocol === 'https:') return parsed.href;
+    } catch {}
+    return '';
+  }
+
+  async function loadPublishedCatalog() {
+    const grid = document.querySelector('.shop-products-section .row.g-4');
+    if (!grid) return;
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Loading the catalog…';
+    grid.replaceChildren(status);
+    const config = getPublicConfig();
+    try {
+      if (!config.supabaseUrl || !config.supabaseAnonKey) throw new Error('Catalog is unavailable');
+      const response = await fetch(new URL('/rest/v1/rpc/read_published_catalog', config.supabaseUrl), {
+        method: 'POST', headers: { apikey: config.supabaseAnonKey, 'Content-Type': 'application/json' }, body: '{}'
+      });
+      if (!response.ok) throw new Error('Catalog request failed');
+      const rows = await response.json();
+      if (!Array.isArray(rows)) throw new Error('Invalid catalog response');
+
+      const group = new Map();
+      for (const row of rows) {
+        if (!group.has(row.product_id)) group.set(row.product_id, []);
+        group.get(row.product_id).push(row);
+      }
+      const filterSlugs = {
+        'lip-glosses': 'lip-gloss', 'lip-liners': 'lip-liner', 'lip-oils': 'lip-oil',
+        lipsticks: 'lipstick', 'sets-bundles': 'bundle'
+      };
+      grid.replaceChildren();
+      document.querySelector('.shop-filter-btn[data-filter="all"]').textContent = `All Products (${group.size})`;
+      for (const variants of group.values()) {
+        const first = variants[0];
+        const wrapper = document.createElement('article');
+        wrapper.className = 'col-xl-4 col-lg-4 col-md-6 col-sm-12 shop-product-item';
+        wrapper.dataset.category = filterSlugs[first.category] || '';
+        wrapper.innerHTML = `<div class="product-card">
+          <div class="product-img-wrap"><img class="product-main-img" alt="" loading="lazy" decoding="async" hidden></div>
+          <h3 class="product-title">${escapeHtml(first.name)}</h3>
+          ${first.description ? `<p>${escapeHtml(first.description)}</p>` : ''}
+          <div class="product-price-box"><span class="current-price"></span></div>
+          <label class="swatch-section">Shade <select aria-label="Shade for ${escapeHtml(first.name)}"></select></label>
+          <div class="product-card-footer"><button type="button" class="btn-add-to-cart"></button></div>
+        </div>`;
+        const select = wrapper.querySelector('select');
+        for (const variant of variants) {
+          select.add(new Option(variant.shade_name + (variant.available ? '' : ' · Out of stock'), variant.variant_id));
+        }
+        function renderVariant() {
+          const variant = variants.find(record => record.variant_id === select.value);
+          const image = catalogImage(variant.image_url);
+          const picture = wrapper.querySelector('img');
+          picture.hidden = !image;
+          if (image) picture.src = image;
+          wrapper.querySelector('.current-price').textContent = '$' + (variant.price_cents / 100).toFixed(2);
+          const add = wrapper.querySelector('button');
+          add.disabled = !variant.available;
+          add.textContent = variant.available ? 'Add to Bag' : 'Out of stock';
+          Object.assign(add.dataset, {
+            itemId: variant.variant_id, variantId: variant.variant_id, itemName: variant.name,
+            itemPrice: variant.price_cents / 100, itemOrigPrice: variant.regular_price_cents / 100,
+            itemShade: variant.shade_name, itemShadeColor: variant.color_hex, itemImg: image
+          });
+        }
+        select.addEventListener('change', renderVariant);
+        renderVariant();
+        grid.append(wrapper);
+      }
+      if (!group.size) {
+        status.textContent = 'No products are available right now.';
+        grid.append(status);
+      }
+      const variants = new Map(rows.map(row => [row.variant_id, row]));
+      const productSlugs = new Map();
+      for (const row of rows) {
+        const key = row.slug + '\n' + row.shade_name;
+        productSlugs.set(key, productSlugs.has(key) ? null : row);
+      }
+      for (const item of cart) {
+        const record = item.variantId ? variants.get(item.variantId) : productSlugs.get(item.id + '\n' + item.shadeName);
+        item.unavailable = !record?.available;
+        if (record) Object.assign(item, {
+          variantId: record.variant_id, price: record.price_cents / 100, name: record.name,
+          shadeName: record.shade_name, image: catalogImage(record.image_url)
+        });
+      }
+      saveCart();
+    } catch {
+      status.textContent = 'The catalog is temporarily unavailable. Please try again later.';
+      grid.replaceChildren(status);
+    }
+  }
+
   /**
    * Initialize Category Filters
    */
@@ -312,6 +416,137 @@
         });
       });
     });
+  }
+
+  function initSandboxCheckout() {
+    const cfg = getPublicConfig();
+    if (cfg.resolvedEnv !== 'staging' || cfg.paypalEnvironment !== 'sandbox' || !cfg.paypalClientId) return;
+    const notice = document.querySelector('.cart-shipping-notice');
+    if (!notice) return;
+    notice.removeAttribute('role');
+    notice.innerHTML = `
+      <strong>PayPal sandbox checkout</strong>
+      <form id="sandbox-checkout-form">
+        <label>Test name <input name="name" required maxlength="120" autocomplete="off"></label>
+        <label>Test email <input name="email" required maxlength="254" type="email" autocomplete="off"></label>
+        <label>Test street address <input name="address" required maxlength="200" autocomplete="off"></label>
+        <label>Test city <input name="city" required maxlength="100" autocomplete="off"></label>
+        <label>State <input name="state" required pattern="[A-Z]{2}" maxlength="2" autocomplete="off"></label>
+        <label>ZIP code <input name="postal_code" required pattern="[0-9]{5}(-[0-9]{4})?" autocomplete="off"></label>
+      </form>
+      <p id="sandbox-checkout-status" role="status"></p>
+      <div id="sandbox-paypal-buttons"></div>
+      <button type="button" id="sandbox-capture-retry" hidden>Check payment status</button>`;
+
+    const storageKey = 'lisa_sandbox_checkout';
+    const form = document.getElementById('sandbox-checkout-form');
+    const status = document.getElementById('sandbox-checkout-status');
+    const retry = document.getElementById('sandbox-capture-retry');
+    const buttons = document.getElementById('sandbox-paypal-buttons');
+    let active = null;
+    try { active = JSON.parse(sessionStorage.getItem(storageKey)); } catch { /* Storage may be unavailable. */ }
+    retry.hidden = !active?.approved;
+    buttons.hidden = Boolean(active?.approved);
+    form.addEventListener('submit', event => event.preventDefault());
+
+    async function checkoutRequest(endpoint, payload) {
+      const response = await fetch('/.netlify/functions/' + endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      return { ok: response.ok, data: await response.json() };
+    }
+
+    async function checkPayment() {
+      if (!active?.approved || retry.disabled) return;
+      retry.disabled = true;
+      status.textContent = 'Checking payment…';
+      try {
+        const { data } = await checkoutRequest('paypal-capture-order', {
+          checkoutId: active.checkoutId, sessionSecret: active.sessionSecret
+        });
+        if (data.status === 'paid') {
+          status.textContent = 'Sandbox payment confirmed.';
+          sessionStorage.removeItem(storageKey);
+          active = null;
+          retry.hidden = true;
+          return;
+        }
+        if (['declined', 'cancelled', 'expired'].includes(data.status)) {
+          const messages = {
+            declined: 'Sandbox payment was declined.',
+            cancelled: 'Sandbox checkout was cancelled.',
+            expired: 'The stock hold expired. Start a new sandbox checkout.'
+          };
+          status.textContent = messages[data.status];
+          sessionStorage.removeItem(storageKey);
+          active = null;
+          retry.hidden = true;
+          buttons.hidden = false;
+          return;
+        }
+        if (['stock_review', 'capture_mismatch', 'capture_conflict', 'review'].includes(data.status)) {
+          status.textContent = 'Your sandbox payment needs staff review.';
+          return;
+        }
+        status.textContent = data.status === 'pending' ? 'Sandbox payment is pending.' :
+          'Payment could not be confirmed. Check its status again before starting another checkout.';
+      } catch {
+        status.textContent = 'Payment status is currently unavailable. Try checking again.';
+      } finally {
+        retry.disabled = false;
+      }
+    }
+    retry.addEventListener('click', checkPayment);
+
+    const sdk = document.createElement('script');
+    const sdkUrl = new URL('https://www.paypal.com/sdk/js');
+    sdkUrl.search = new URLSearchParams({ 'client-id': cfg.paypalClientId, currency: 'USD', components: 'buttons' });
+    sdk.src = sdkUrl.href;
+    sdk.onerror = () => { status.textContent = 'PayPal Sandbox could not load.'; };
+    sdk.onload = () => {
+      if (!window.paypal) return;
+      window.paypal.Buttons({
+        async createOrder() {
+          if (!form.reportValidity()) throw new Error('Test shipping details are required.');
+          if (!cart.length || cart.some(item => !item.variantId)) throw new Error('Add staging catalog items to the bag.');
+          const items = cart.map(item => ({ variant_id: item.variantId, quantity: item.quantity }));
+          const buyer = Object.fromEntries(new FormData(form));
+          const bytes = new TextEncoder().encode(JSON.stringify({ items, buyer }));
+          const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+          const requestDigest = Array.from(digest, value => value.toString(16).padStart(2, '0')).join('');
+          if (!active || requestDigest !== active.requestDigest) {
+            active = {
+              checkoutId: crypto.randomUUID(), approved: false, requestDigest,
+              sessionSecret: Array.from(crypto.getRandomValues(new Uint8Array(32)), value =>
+                value.toString(16).padStart(2, '0')).join('')
+            };
+            sessionStorage.setItem(storageKey, JSON.stringify(active));
+          }
+          const { ok, data } = await checkoutRequest('paypal-create-order', {
+            checkoutId: active.checkoutId, sessionSecret: active.sessionSecret, items, buyer
+          });
+          if (!ok || !data.orderID) {
+            if (typeof data.error === 'string') status.textContent = data.error;
+            throw new Error('Sandbox checkout is unavailable.');
+          }
+          return data.orderID;
+        },
+        async onApprove() {
+          active.approved = true;
+          sessionStorage.setItem(storageKey, JSON.stringify(active));
+          buttons.hidden = true;
+          retry.hidden = false;
+          await checkPayment();
+        },
+        onCancel() { status.textContent = 'Sandbox checkout was cancelled. You can try again.'; },
+        onError() {
+          if (!status.textContent) status.textContent = 'Sandbox checkout could not continue. Check the bag and test shipping details.';
+        }
+      }).render(buttons).catch(() => { status.textContent = 'PayPal Sandbox could not display its buttons.'; });
+    };
+    document.head.append(sdk);
   }
 
   /**
@@ -364,7 +599,7 @@
         closeCartDrawer();
       }
       if (event.key !== 'Tab') return;
-      const controls = [...drawer.querySelectorAll('a[href], button:not([disabled])')];
+      const controls = [...drawer.querySelectorAll('a[href], button:not([disabled]):not([hidden]), input:not([disabled]), iframe')];
       const first = controls[0];
       const last = controls.at(-1);
       if (!drawer.contains(document.activeElement) || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
@@ -499,6 +734,7 @@
               <button type="button" class="item-remove-btn" aria-label="Remove ${safeName} from bag" title="Remove item">&times;</button>
             </div>
           </div>
+          ${item.unavailable ? '<small>Currently unavailable</small>' : ''}
           <div class="cart-item-line-total">
             $${lineTotal}
           </div>

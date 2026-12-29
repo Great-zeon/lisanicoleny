@@ -285,6 +285,16 @@ def build():
         "paypalEnvironment": cfg["paypal_environment"],
         "supabaseUrl": cfg["supabase_url"],
         "supabaseAnonKey": cfg["supabase_anon_key"],
+        "sandboxCheckoutEnabled": (
+            cfg["resolved_env"] == "staging"
+            and bool(cfg["staging_supabase_ref"])
+            and extract_supabase_ref(cfg["supabase_url"] or "") == cfg["staging_supabase_ref"]
+            and cfg["paypal_environment"] == "sandbox"
+            and bool(cfg["paypal_client_id"])
+            and os.environ.get("LN_SANDBOX_CHECKOUT_FIXTURE") == "enabled"
+            and os.environ.get("LN_STAGING_CATALOG_ENABLED") == "true"
+        ),
+        "catalogEnabled": cfg["resolved_env"] == "staging" and os.environ.get("LN_STAGING_CATALOG_ENABLED") == "true",
     }
     pub_cfg_js = (
         "/**\n"
