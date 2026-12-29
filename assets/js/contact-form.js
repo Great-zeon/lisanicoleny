@@ -173,7 +173,7 @@
         errorAlert.setAttribute('role', 'alert');
         errorAlert.setAttribute('aria-live', 'assertive');
         errorAlert.style.cssText = 'background: #ffebee; color: #b71c1c; border: 1px solid #ffcdd2; padding: 16px; border-radius: 6px; margin-bottom: 20px; font-weight: 500; font-size: 15px;';
-        errorAlert.innerHTML = '<i class="ri-error-warning-line" aria-hidden="true" style="font-size: 18px; vertical-align: middle; margin-right: 6px;"></i> <strong>Unable to send message:</strong> Something went wrong. Please check your connection or contact us directly at <a href="mailto:Lisanicolenyllc@gmail.com" style="color: #b71c1c; text-decoration: underline;">Lisanicolenyllc@gmail.com</a> or <a href="tel:+18882751633" style="color: #b71c1c; text-decoration: underline;">+1 (888) 275-1633</a>.';
+        errorAlert.innerHTML = '<i class="ri-error-warning-line" aria-hidden="true" style="font-size: 18px; vertical-align: middle; margin-right: 6px;"></i> <strong>Unable to send message:</strong> Something went wrong. Please check your connection or contact us directly at <a href="mailto:Lisanicolenyllc@gmail.com" style="color: #b71c1c; text-decoration: underline;">Lisanicolenyllc@gmail.com</a> or <a href="https://calendly.com/lisanicolenyllc/30min" style="color: #b71c1c; text-decoration: underline;">schedule a consultation</a>.';
         form.insertBefore(errorAlert, form.firstChild);
 
         // Show SweetAlert Error Alert if available

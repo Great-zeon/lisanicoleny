@@ -140,7 +140,7 @@ exports.handler = async function (event, context) {
               <strong>Payment Method:</strong> ${payload.payment_method || ''}<br>
               <strong>Total Amount:</strong> ${payload.total_amount || ''}
             </div>
-            <p style="font-size: 13px; color: #666;">If you have any questions, reply to this email or call our studio at +1 (888) 275-1633.</p>
+            <p style="font-size: 13px; color: #666;">If you have any questions, reply to this email.</p>
           </div>
         `;
       } else {

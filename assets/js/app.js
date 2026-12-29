@@ -785,22 +785,3 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
-// Preserve the hosted booking path if a third-party badge fails to render.
-document.addEventListener('DOMContentLoaded', function () {
-  if (!document.querySelector('script[src="https://assets.calendly.com/assets/external/widget.js"]')) return;
-  const inquiry = [...document.querySelectorAll('a[href]')].find(link =>
-    /^book appointment$/i.test(link.textContent.trim()) && link.closest('footer'));
-  if (!inquiry) return;
-  const direct = document.createElement('a');
-  direct.href = 'https://calendly.com/lisanicolenyllc/30min';
-  direct.textContent = 'Schedule a 30-minute meeting';
-  direct.className = 'direct-booking-link';
-  const item = inquiry.closest('li');
-  if (item) {
-    const fallback = document.createElement('li');
-    fallback.append(direct);
-    item.after(fallback);
-  } else {
-    inquiry.after(direct);
-  }
-});
