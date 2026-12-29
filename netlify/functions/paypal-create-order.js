@@ -1,170 +1,93 @@
-const { checkoutUnavailable, sandboxQuote } = require('./_shared/checkout-availability');
-/**
- * Netlify Serverless Function: Authoritative PayPal Order Creation
- * Endpoint: POST /.netlify/functions/paypal-create-order
- */
-
+const { createClient } = require('@supabase/supabase-js');
 const { validateRuntimeEnvironment } = require('./_shared/context-guard');
+const { checkoutUnavailable, sandboxQuote } = require('./_shared/checkout-availability');
 
-const AUTHORITATIVE_CATALOG = {
-  'candy-apple-lip-liner': { name: 'Candy Apple Lip Liner', price_cents: 700 },
-  'honey-love-lip-liner': { name: 'Honey Love Lip Liner', price_cents: 700 },
-  'narcissist-lip-liner': { name: 'Narcissist Lip Liner', price_cents: 700 },
-  'cupids-bow-lip-liner': { name: 'Cupids Bow Lip Liner', price_cents: 700 },
-  'chestnut-lip-liner': { name: 'Chestnut Lip Liner', price_cents: 700 },
-  'strawberry-rose': { name: 'Strawberry Rose Lip Gloss', price_cents: 700 },
-  'maple': { name: 'Maple Lip Gloss', price_cents: 700 },
-  'caramel': { name: 'Caramel Lip Gloss', price_cents: 700 },
-  'ruby-red': { name: 'Ruby Red Lipstick', price_cents: 700 },
-  'sand': { name: 'Sand Lipstick', price_cents: 700 },
-  'lilac': { name: 'Lilac Lipstick', price_cents: 700 },
-  'scarlet': { name: 'Scarlet Lipstick', price_cents: 700 },
-  'unbutton': { name: 'Unbutton Lipstick', price_cents: 700 },
-  'lip-oils': { name: 'Lip Oils Collection', price_cents: 700 },
-  'berry-sweet': { name: 'Berry Sweet Lip Gloss', price_cents: 700 },
-  'roxanne': { name: 'Roxanne Lip Gloss', price_cents: 700 },
-  'pink-satin': { name: 'Pink Satin Lip Gloss', price_cents: 700 },
-  'frost': { name: 'Frost Lip Gloss', price_cents: 700 },
-  'glosses-lipsticks-oil-set': { name: 'Glosses & Lipsticks & Lip Oil Set', price_cents: 700 },
-  'ultimate-lip-liners': { name: 'Ultimate Lip Liners Collection', price_cents: 700 },
-  'cupids-bow-lip-liner-2': { name: 'Cupids Bow - Lip Liner', price_cents: 700 },
-  'ultimate-lip-liner-narcissist': { name: 'Ultimate Lip Liner Narcissist', price_cents: 700 },
-  'ultimate-lip-liner': { name: 'Ultimate Lip Liner', price_cents: 700 },
-  'glass-slippers-lip-oils': { name: 'Glass Slippers - Lip Oils', price_cents: 700 }
-};
+const sandboxHost = 'https://api-m.sandbox.paypal.com';
 
-async function getPayPalAccessToken(clientId, clientSecret, isSandbox) {
-  const host = isSandbox ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
-  const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-
-  const res = await fetch(`${host}/v1/oauth2/token`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Basic ${auth}`,
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    body: 'grant_type=client_credentials'
-  });
-
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(`PayPal OAuth token failure: ${data.error_description || data.error || 'Authentication failed'}`);
-  }
-  return { token: data.access_token, host };
+function json(statusCode, data) {
+  return {
+    statusCode,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    body: JSON.stringify(data)
+  };
 }
 
-exports.handler = async function (event, context) {
-  if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Method Not Allowed' })
-    };
-  }
-
-  // Fail closed BEFORE PayPal API calls or DB access if context/credentials mismatch
-  const guard = validateRuntimeEnvironment({
-    requirePayPal: true,
-    requireSupabase: true
-  });
+exports.handler = async function (event) {
+  if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed.' });
+  const guard = validateRuntimeEnvironment({ requirePayPal: true, requireSupabase: true });
   if (!guard.ok) return checkoutUnavailable(guard.statusCode);
-
   if (!sandboxQuote(guard, 0)) return checkoutUnavailable();
 
+  let input;
   try {
-    const payload = JSON.parse(event.body || '{}');
-    const { items } = payload;
+    input = JSON.parse(event.body || '');
+  } catch {
+    return json(400, { error: 'Invalid checkout request.' });
+  }
+  if (typeof input?.checkoutId !== 'string' ||
+      !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(input.checkoutId) ||
+      !Array.isArray(input.items) || input.items.length < 1 || input.items.length > 20 ||
+      !input.buyer || typeof input.buyer !== 'object') {
+    return json(400, { error: 'Invalid checkout request.' });
+  }
+  const checkoutId = input.checkoutId.toLowerCase();
+  const { name, email, address, city, state, postal_code } = input.buyer;
+  const buyer = { name, email, address, city, state, postal_code };
+  if (Object.values(buyer).some(value => typeof value !== 'string' || value.length > 254)) {
+    return json(400, { error: 'Invalid checkout request.' });
+  }
 
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      return {
-        statusCode: 400,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: 'Cart is empty.' })
-      };
-    }
-
-    let calculatedSubtotalCents = 0;
-    const paypalPurchaseItems = [];
-
-    for (const item of items) {
-      const verifiedProduct = AUTHORITATIVE_CATALOG[item.id];
-      if (!verifiedProduct) {
-        return {
-          statusCode: 400,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ error: `Invalid item: ${item.id}` })
-        };
+  try {
+    const database = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const { data: quote, error } = await database.rpc('create_sandbox_checkout_quote', {
+      p_key: checkoutId, p_items: input.items, p_buyer: buyer
+    });
+    if (error || !quote) {
+      if (['22023', 'P0002', '23514', '23505'].includes(error?.code)) {
+        return json(409, { error: 'The checkout could not be reserved. Review your cart and try again.' });
       }
-      const qty = parseInt(item.quantity, 10) || 1;
-      calculatedSubtotalCents += verifiedProduct.price_cents * qty;
-
-      paypalPurchaseItems.push({
-        name: `${verifiedProduct.name} (${item.shadeName || 'Default'})`.substring(0, 127),
-        unit_amount: {
-          currency_code: 'USD',
-          value: (verifiedProduct.price_cents / 100).toFixed(2)
-        },
-        quantity: qty.toString()
-      });
+      return checkoutUnavailable();
+    }
+    if (quote.provider_order_id) return json(200, { orderID: quote.provider_order_id, checkoutId, isTestMode: true });
+    if (quote.currency !== 'USD' || !Number.isSafeInteger(quote.total_cents) || quote.total_cents < 1) {
+      return checkoutUnavailable();
     }
 
-    const { shippingCents, taxCents } = sandboxQuote(guard, calculatedSubtotalCents);
-    const totalCents = calculatedSubtotalCents + shippingCents + taxCents;
-    const orderPrefix = guard.isProduction ? 'LISA-' : 'TEST-';
-    const internalInvoiceId = orderPrefix + Math.floor(100000 + Math.random() * 900000);
+    const basic = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
+    const token = await fetch(sandboxHost + '/v1/oauth2/token', {
+      method: 'POST', headers: { Authorization: 'Basic ' + basic, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=client_credentials'
+    });
+    if (!token.ok) return checkoutUnavailable();
+    const { access_token: accessToken } = await token.json();
+    if (!accessToken) return checkoutUnavailable();
 
-    const { token, host } = await getPayPalAccessToken(
-      process.env.PAYPAL_CLIENT_ID,
-      process.env.PAYPAL_CLIENT_SECRET,
-      guard.isSandbox
-    );
-
-    const orderRes = await fetch(`${host}/v2/checkout/orders`, {
+    const response = await fetch(sandboxHost + '/v2/checkout/orders', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
+        Authorization: 'Bearer ' + accessToken,
+        'Content-Type': 'application/json',
+        'PayPal-Request-Id': checkoutId
       },
       body: JSON.stringify({
         intent: 'CAPTURE',
         purchase_units: [{
-          custom_id: internalInvoiceId,
-          invoice_id: internalInvoiceId,
-          description: guard.isProduction ? 'Lisa Nicole Storefront Purchase' : 'Lisa Nicole [SANDBOX TEST ORDER]',
-          amount: {
-            currency_code: 'USD',
-            value: (totalCents / 100).toFixed(2),
-            breakdown: {
-              item_total: { currency_code: 'USD', value: (calculatedSubtotalCents / 100).toFixed(2) },
-              shipping: { currency_code: 'USD', value: (shippingCents / 100).toFixed(2) }
-            }
-          },
-          items: paypalPurchaseItems
+          custom_id: quote.order_id,
+          reference_id: checkoutId,
+          amount: { currency_code: quote.currency, value: (quote.total_cents / 100).toFixed(2) }
         }]
       })
     });
+    if (!response.ok) return checkoutUnavailable();
+    const order = await response.json();
+    if (typeof order.id !== 'string' || !/^[A-Z0-9]{1,64}$/.test(order.id)) return checkoutUnavailable();
 
-    const orderData = await orderRes.json();
-    if (!orderRes.ok) {
-      throw new Error(`PayPal Order Creation failed: ${orderData.message || JSON.stringify(orderData)}`);
-    }
-
-    return {
-      statusCode: 200,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        orderID: orderData.id,
-        internalRef: internalInvoiceId,
-        isTestMode: guard.isSandbox,
-        resolvedEnv: guard.resolvedEnv
-      })
-    };
-  } catch (err) {
-    console.error('PayPal Order Create Error:', err);
-    return {
-      statusCode: 500,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: err.message || 'Internal error creating PayPal order.' })
-    };
+    const binding = await database.rpc('bind_sandbox_paypal_order', {
+      p_checkout_id: checkoutId, p_provider_order_id: order.id
+    });
+    if (binding.error || binding.data !== order.id) return checkoutUnavailable();
+    return json(200, { orderID: binding.data, checkoutId, isTestMode: true });
+  } catch {
+    return checkoutUnavailable();
   }
 };
