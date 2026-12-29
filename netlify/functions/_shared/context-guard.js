@@ -16,6 +16,13 @@ const VALID_DEPLOY_ENVS = ['production', 'staging', 'deploy-preview', 'branch-de
 
 function readBuildMetadata() {
   try {
+    const bundled = require('./build-context.json');
+    if (bundled?.built === true) return bundled;
+  } catch (_) {
+    // Development and unit tests may run without a generated manifest.
+  }
+
+  try {
     // Static path relative to _shared/; bundled cleanly via included_files in netlify.toml
     const fs = require('fs');
     const path = require('path');
