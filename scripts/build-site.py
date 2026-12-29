@@ -128,8 +128,12 @@ def resolve_and_validate_build_context():
     if not branch:
         raise RuntimeError("Fail-closed build error: Missing Netlify BRANCH.")
 
+    manual_public_release = os.environ.get("LN_MANUAL_PUBLIC_RELEASE") == "1"
+    if manual_public_release and (context != "production" or branch != "master" or declared_env != "production"):
+        raise RuntimeError("Manual public release requires production context, master and LN_DEPLOY_ENV=production.")
+
     if context == "production":
-        if branch != "main":
+        if branch != "main" and not manual_public_release:
             raise RuntimeError(
                 f"Fail-closed build error: Production CONTEXT cannot build branch '{branch}'."
             )
@@ -200,6 +204,7 @@ def resolve_and_validate_build_context():
         "branch": branch,
         "resolved_env": resolved_env,
         "is_production": is_production,
+        "manual_public_release": manual_public_release,
         "deploy_url": deploy_url,
         "stripe_publishable_key": stripe_pub or None,
         "paypal_client_id": paypal_client_id or None,
@@ -252,7 +257,18 @@ def build():
         if not os.path.isfile(src):
             raise RuntimeError(f"Allowlisted HTML file missing: {fname}")
         dst = os.path.join(DIST_DIR, fname)
-        if is_prod:
+        if cfg["manual_public_release"]:
+            with open(src, "rb") as file:
+                content = file.read()
+            content = re.sub(
+                rb""" ?<a\b[^>]*href=["'](?:\./)?admin/index\.html["'][^>]*>[^<]*</a>""",
+                b"",
+                content,
+                flags=re.I,
+            )
+            with open(dst, "wb") as file:
+                file.write(content)
+        elif is_prod:
             shutil.copy2(src, dst)
         else:
             with open(src, "r", encoding="utf-8", errors="ignore") as f:
@@ -262,6 +278,8 @@ def build():
 
     # 3. Copy allowlisted asset & admin directories (skipping unnecessary non-asset files)
     for dname in ALLOWLIST_DIRS:
+        if cfg["manual_public_release"] and dname == "admin":
+            continue
         src_dir = os.path.join(ROOT_DIR, dname)
         dst_dir = os.path.join(DIST_DIR, dname)
         shutil.copytree(src_dir, dst_dir)
@@ -280,11 +298,11 @@ def build():
         "branch": cfg["branch"],
         "resolvedEnv": cfg["resolved_env"],
         "isStaging": not is_prod,
-        "stripePublishableKey": cfg["stripe_publishable_key"],
-        "paypalClientId": cfg["paypal_client_id"],
+        "stripePublishableKey": None if cfg["manual_public_release"] else cfg["stripe_publishable_key"],
+        "paypalClientId": None if cfg["manual_public_release"] else cfg["paypal_client_id"],
         "paypalEnvironment": cfg["paypal_environment"],
-        "supabaseUrl": cfg["supabase_url"],
-        "supabaseAnonKey": cfg["supabase_anon_key"],
+        "supabaseUrl": None if cfg["manual_public_release"] else cfg["supabase_url"],
+        "supabaseAnonKey": None if cfg["manual_public_release"] else cfg["supabase_anon_key"],
     }
     pub_cfg_js = (
         "/**\n"
@@ -340,6 +358,7 @@ def build():
         "branch": cfg["branch"],
         "resolvedEnv": cfg["resolved_env"],
         "isProduction": is_prod,
+        "manualPublicRelease": cfg["manual_public_release"],
         "deployUrl": cfg["deploy_url"],
         "prodSupabaseRef": cfg["prod_supabase_ref"],
         "stagingSupabaseRef": cfg["staging_supabase_ref"],
