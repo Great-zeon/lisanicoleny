@@ -100,6 +100,9 @@
     const submit = form.querySelector('button[type=submit]');
     const message = document.getElementById('auth-message');
     const config = window.LN_PUBLIC_CONFIG || {};
+    // Supabase clears the invitation fragment when it initializes the session.
+    const callback = new URLSearchParams(location.hash.slice(1));
+    let inviteToken = callback.get('type') === 'invite' ? callback.get('access_token') : null;
     let validation = 0;
     let recovery = false;
     let locallySignedOut = false;
@@ -193,7 +196,10 @@
     announce('Checking your staff session…');
     supabaseClient.auth.onAuthStateChange((event, session) => {
       if (locallySignedOut && event !== 'SIGNED_OUT') return;
-      if (event === 'PASSWORD_RECOVERY') {
+      const acceptingInvite = inviteToken && session?.access_token === inviteToken &&
+        (event === 'SIGNED_IN' || event === 'INITIAL_SESSION');
+      if (event === 'PASSWORD_RECOVERY' || acceptingInvite) {
+        inviteToken = null;
         ++validation;
         clearPrivateState();
         setRecovery(true);
@@ -223,7 +229,8 @@
         if (recovery) {
           const { error } = await supabaseClient.auth.updateUser({ password: password.value });
           if (error) throw error;
-          await supabaseClient.auth.signOut();
+          const { error: signOutError } = await supabaseClient.auth.signOut({ scope: 'local' });
+          if (signOutError) throw signOutError;
           setRecovery(false);
           announce('Password updated. Sign in with your new password.');
         } else {

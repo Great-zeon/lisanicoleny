@@ -27,74 +27,83 @@ async function open(browser, width, state, demo = false) {
     }
     return url.startsWith(base + '/') ? route.continue() : route.abort();
   });
-  await page.addInitScript(({ state, demo, validSession, staffId }) => {
-    const products = demo ? [{
-      id: 'sample-product', name: 'Candy Apple Lip Liner', slug: 'sample-liner',
-      price_cents: 1000, sale_price_cents: 700, sku: 'DEMO-01', status: 'published',
-      categories: { slug: 'lip-liners' },
-      product_variants: [{
-        id: 'sample-variant', shade_name: 'Candy Apple', color_hex: '#9a362a',
-        image_url: 'assets/images/lisa/lip1 (13).jpeg', inventory: { quantity: 14, reserved_quantity: 2 }
-      }]
-    }] : [];
-    const orders = demo ? [1, 2, 3, 5, 7, 8, 11, 14, 15, 19, 22, 25, 26].map((ago, index) => ({
-      id: 'sample-order-' + index, order_number: 'DEMO-' + (1010 + index),
-      customer_name: 'Sample customer ' + ((index % 4) + 1),
-      customer_email: 'fixture' + (index % 4) + '@example.invalid',
-      total_cents: (index % 3 + 1) * 700, subtotal_cents: (index % 3 + 1) * 700,
-      shipping_cents: 0, payment_status: index % 7 === 0 ? 'pending' : 'paid',
-      fulfilment_status: ['processing', 'delivered', 'shipped', 'unfulfilled'][index % 4],
-      created_at: new Date(Date.now() - ago * 86400000).toISOString(),
-      order_items: [{ product_id: 'sample-product', product_name_snapshot: 'Candy Apple Lip Liner',
-        shade_name_snapshot: 'Candy Apple', quantity: index % 3 + 1, unit_price_cents: 700 }]
-    })) : [];
-    const session = state === 'anonymous' ? null : {
-      ...validSession,
-      expires_at: state === 'expired' ? 1 : validSession.expires_at
-    };
-    window.fixtureRequests = [];
-    window.supabase = {
-      createClient() {
-        return {
-          auth: {
-            onAuthStateChange(callback) {
-              window.fixtureAuth = callback;
-              callback('INITIAL_SESSION', session);
-            },
-            async getUser() {
-              window.fixtureRequests.push('getUser');
-              if (!window.fixtureUserReleased) await new Promise(resolve => { window.releaseFixtureUser = resolve; });
-              return state === 'invalid' ? { error: { message: 'Invalid session' } } : { data: { user: { id: staffId } } };
-            },
-            async signOut() {
-              window.fixtureAuth('SIGNED_OUT', null);
-              return { error: null };
-            }
-          },
-          from(table) {
-            window.fixtureRequests.push(table);
-            const query = {
-              select: () => query, eq: () => query, order: () => query, limit: () => query,
-              single: async () => ({ data: { id: staffId, full_name: 'Lisa Nicole', role: state === 'customer' ? 'customer' : 'owner' } }),
-              then(resolve) {
-                resolve(state === 'failed-read' && table === 'orders'
-                  ? { error: { message: 'unavailable' } }
-                  : { data: ({ products, orders })[table] || [], error: null });
-              }
-            };
-            return query;
-          }
-        };
-      }
-    };
-    if (demo || state === 'owner') document.addEventListener('DOMContentLoaded', () => {
-      const label = document.createElement('p');
-      label.textContent = 'Development preview · browser test data';
-      label.style.cssText = 'padding:5px 12px;background:#f3ddae;color:#171717;text-align:center;font:700 12px Satoshi,sans-serif;';
-      document.querySelector('.admin-header')?.after(label);
-    });
-  }, { state, demo, validSession, staffId });
+  await page.addInitScript(installFixture, { state, demo, validSession, staffId });
   return page;
+}
+
+function installFixture({ state, demo, validSession, staffId, pauseForValidation = true }) {
+  const products = demo ? [{
+    id: 'sample-product', name: 'Candy Apple Lip Liner', slug: 'sample-liner',
+    price_cents: 1000, sale_price_cents: 700, sku: 'DEMO-01', status: 'published',
+    categories: { slug: 'lip-liners' },
+    product_variants: [{
+      id: 'sample-variant', shade_name: 'Candy Apple', color_hex: '#9a362a',
+      image_url: 'assets/images/lisa/lip1 (13).jpeg', inventory: { quantity: 14, reserved_quantity: 2 }
+    }]
+  }] : [];
+  const orders = demo ? [1, 2, 3, 5, 7, 8, 11, 14, 15, 19, 22, 25, 26].map((ago, index) => ({
+    id: 'sample-order-' + index, order_number: 'DEMO-' + (1010 + index),
+    customer_name: 'Sample customer ' + ((index % 4) + 1),
+    customer_email: 'fixture' + (index % 4) + '@example.invalid',
+    total_cents: (index % 3 + 1) * 700, subtotal_cents: (index % 3 + 1) * 700,
+    shipping_cents: 0, payment_status: index % 7 === 0 ? 'pending' : 'paid',
+    fulfilment_status: ['processing', 'delivered', 'shipped', 'unfulfilled'][index % 4],
+    created_at: new Date(Date.now() - ago * 86400000).toISOString(),
+    order_items: [{ product_id: 'sample-product', product_name_snapshot: 'Candy Apple Lip Liner',
+      shade_name_snapshot: 'Candy Apple', quantity: index % 3 + 1, unit_price_cents: 700 }]
+  })) : [];
+  const session = state === 'anonymous' ? null : {
+    ...validSession,
+    expires_at: state === 'expired' ? 1 : validSession.expires_at
+  };
+  window.fixtureRequests = [];
+  window.supabase = {
+    createClient() {
+      return {
+        auth: {
+          onAuthStateChange(callback) {
+            window.fixtureAuth = callback;
+            callback('INITIAL_SESSION', session);
+          },
+          async getUser() {
+            window.fixtureRequests.push('getUser');
+            if (pauseForValidation && !window.fixtureUserReleased) await new Promise(resolve => { window.releaseFixtureUser = resolve; });
+            return state === 'invalid' ? { error: { message: 'Invalid session' } } : { data: { user: { id: staffId } } };
+          },
+          async updateUser() {
+            window.fixtureRequests.push('updateUser');
+            return { error: null };
+          },
+          async signOut() {
+            window.fixtureAuth('SIGNED_OUT', null);
+            return { error: null };
+          }
+        },
+        async rpc(name) {
+          return name === 'read_commerce_customers' ? { data: [] } : { error: { message: 'Unavailable in the fixture' } };
+        },
+        from(table) {
+          window.fixtureRequests.push(table);
+          const query = {
+            select: () => query, eq: () => query, order: () => query, limit: () => query,
+            single: async () => ({ data: { id: staffId, full_name: 'Lisa Nicole', role: state === 'customer' ? 'customer' : 'owner' } }),
+            then(resolve) {
+              resolve(state === 'failed-read' && table === 'orders'
+                ? { error: { message: 'unavailable' } }
+                : { data: ({ products, orders })[table] || [], error: null });
+            }
+          };
+          return query;
+        }
+      };
+    }
+  };
+  if (demo || state === 'owner') document.addEventListener('DOMContentLoaded', () => {
+    const label = document.createElement('p');
+    label.textContent = 'Local dashboard preview · sample data';
+    label.style.cssText = 'padding:5px 12px;background:#f3ddae;color:#171717;text-align:center;font:700 12px Satoshi,sans-serif;';
+    document.querySelector('.admin-header')?.after(label);
+  });
 }
 
 async function signInView(page) {
@@ -138,6 +147,19 @@ async function run() {
       await page.close();
       console.log('PASS staff gate: ' + state);
     }
+
+    const invite = await open(chrome, 1440, 'owner');
+    await invite.goto(base + '/admin/index.html#type=invite&access_token=browser-only');
+    await invite.getByRole('button', { name: 'Set new password' }).waitFor();
+    assert.equal(await invite.locator('#admin-app-root').isHidden(), true);
+    assert.deepEqual(await invite.evaluate(() => window.fixtureRequests), []);
+    await invite.locator('#login-password').fill('browser-fixture-password');
+    await invite.getByRole('button', { name: 'Set new password' }).click();
+    await invite.getByText('Password updated. Sign in with your new password.').waitFor();
+    assert.deepEqual(await invite.evaluate(() => window.fixtureRequests), ['updateUser']);
+    assert.equal(await invite.locator('#admin-app-root').isHidden(), true);
+    await invite.close();
+    console.log('PASS invited staff can set a password before opening the dashboard');
 
     for (const width of [768, 390, 320, 1024, 1280, 1440, 1920]) {
       const page = await open(chrome, width, 'owner', true);
@@ -245,4 +267,5 @@ async function run() {
   }
   fs.writeFileSync(path.join(output, 'accessibility.json'), JSON.stringify(audits, null, 2) + '\n');
 }
-run().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { installFixture };
+if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });
