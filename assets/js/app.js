@@ -574,7 +574,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
   if (window.Swiper && $(".wionabout-thumb-slider").length) new Swiper(".wionabout-thumb-slider", {
     effect: "coverflow",
     loop: true,
-    speed: 2500,
+    speed: reduceMotion ? 0 : 1200,
     centeredSlides: true,
     slidesPerView: 3,
     initialSlide: 3,
@@ -585,9 +585,8 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
     preventClicksPropagation: false,
     lazyLoadingInPrevNext: true,
     infinite: true,
-    autoplay: {
-      delay: 0
-    },
+    // Swiper 3 expects a delay in milliseconds. A newer options object becomes a zero-delay timer.
+    autoplay: reduceMotion ? false : 5000,
     coverflow: {
       rotate: 0,
       stretch: 3,
