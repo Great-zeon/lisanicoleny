@@ -26,6 +26,54 @@
   white-space: nowrap !important;
 }
 
+/* Keep dropdowns in pointer reach of their navigation items. */
+.site-header .main-menu > ul > li > .sub-menu {
+  top: 100%;
+  transform: none;
+  transition: opacity 180ms ease;
+}
+
+.site-header .main-menu > ul > .has-desktop-submenu > .sub-menu[hidden] {
+  display: none;
+}
+
+.site-header .main-menu > ul > .has-desktop-submenu.is-open > .sub-menu {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 99;
+}
+
+.wionmain-menu-item nav.main-menu > ul > .has-submenu-link > a {
+  padding-right: 0 !important;
+}
+
+.main-menu .has-desktop-submenu > a::after {
+  content: none;
+}
+
+.main-menu .desktop-submenu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--heading-color);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: inherit;
+  letter-spacing: -.01em;
+}
+
+.main-menu .has-submenu-link > .desktop-submenu-toggle { padding-left: 2px; }
+.main-menu .desktop-submenu-toggle:focus-visible { outline: 2px solid currentColor; }
+.main-menu .desktop-submenu-toggle::after {
+  content: '\ea4d';
+  font: 20px/1 remixicon;
+}
+.main-menu .desktop-submenu-toggle[aria-expanded='true']::after { transform: rotate(180deg); }
+
 /* Tablet landscape / small desktop navbar fit (992px-1199px) */
 @media (min-width: 992px) and (max-width: 1199px) {
   .wionmain-menu-item nav.main-menu>ul {
@@ -35,6 +83,11 @@
   .wionmain-menu-item nav.main-menu>ul>li>a {
     padding: 6px 5px !important;
     font-size: 13.5px !important;
+  }
+
+  .main-menu .desktop-submenu-toggle {
+    padding-inline: 5px;
+    font-size: 13.5px;
   }
 
   .header-call-btn {

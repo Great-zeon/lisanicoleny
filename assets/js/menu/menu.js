@@ -1,4 +1,79 @@
-/* Mobile navigation and independently operable submenu disclosures. */
+/* Desktop and mobile navigation disclosures. */
+(function () {
+  document.querySelectorAll('.site-header nav.main-menu').forEach((nav, navIndex) => {
+    let openDropdown;
+    let pinned = false;
+
+    function setOpen(dropdown, keepOpen = false) {
+      if (openDropdown && openDropdown !== dropdown) {
+        openDropdown.item.classList.remove('is-open');
+        openDropdown.submenu.hidden = true;
+        openDropdown.button.setAttribute('aria-expanded', 'false');
+      }
+      openDropdown = dropdown;
+      pinned = keepOpen;
+      if (dropdown) {
+        dropdown.item.classList.add('is-open');
+        dropdown.submenu.hidden = false;
+        dropdown.button.setAttribute('aria-expanded', 'true');
+      }
+    }
+
+    nav.querySelectorAll(':scope > ul > .menu-item-has-children').forEach((item, index) => {
+      const link = item.querySelector(':scope > a');
+      const submenu = item.querySelector(':scope > .sub-menu');
+      if (!link || !submenu) return;
+
+      const label = link.textContent.trim();
+      const placeholder = link.getAttribute('href') === '#';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'desktop-submenu-toggle';
+      submenu.id ||= `desktop-submenu-${navIndex}-${index}`;
+      submenu.hidden = true;
+      button.setAttribute('aria-controls', submenu.id);
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', placeholder ? label : `Submenu for ${label}`);
+      if (placeholder) {
+        button.textContent = label;
+        link.replaceWith(button);
+      } else {
+        item.classList.add('has-submenu-link');
+        link.after(button);
+      }
+      item.classList.add('has-desktop-submenu');
+
+      const dropdown = { item, button, submenu };
+      item.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse' && !pinned) setOpen(dropdown);
+      });
+      item.addEventListener('pointerleave', () => {
+        if (openDropdown === dropdown && !pinned && !item.contains(document.activeElement)) setOpen();
+      });
+      item.addEventListener('focusout', event => {
+        if (openDropdown === dropdown && !item.contains(event.relatedTarget)) setOpen();
+      });
+      button.addEventListener('click', () => {
+        if (openDropdown === dropdown && pinned) setOpen();
+        else setOpen(dropdown, true);
+      });
+    });
+
+    document.addEventListener('click', event => {
+      if (openDropdown && !openDropdown.item.contains(event.target)) setOpen();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !openDropdown) return;
+      if (openDropdown.item.contains(document.activeElement)) {
+        event.preventDefault();
+        openDropdown.button.focus();
+      }
+      setOpen();
+    });
+    matchMedia('(min-width: 992px)').addEventListener('change', () => setOpen());
+  });
+})();
+
 (function () {
   const menu = document.querySelector('.wionmenu-wrapper');
   if (!menu) return;
